@@ -19,6 +19,12 @@ import type {
   Location,
 } from "../../types/route.types";
 
+import CheckpointLayer, {
+  CHECKPOINT_LAYER_ID,
+} from "./CheckpointLayer";
+
+import CheckpointPopup from "./CheckpointPopup";
+
 interface Props {
   routes: TruckRoute[];
   selectedRouteId: string | null;
@@ -45,6 +51,25 @@ export default function MapView({
 
   const [mapReady, setMapReady] = useState(false);
 
+  const [checkpointSelection, setCheckpointSelection] =
+    useState<{
+      routeId: string;
+      checkpointId: string;
+    } | null>(null);
+
+  const checkpointRoute = routes.find(
+    (route) =>
+      route.id === checkpointSelection?.routeId &&
+      route.id === selectedRouteId,
+  );
+
+  const selectedCheckpoint =
+    checkpointRoute?.checkpoints?.find(
+      (checkpoint) =>
+        checkpoint.id ===
+        checkpointSelection?.checkpointId,
+    );
+
   useEffect(() => {
 
     if (!mapReady || routes.length === 0) return;
@@ -68,6 +93,23 @@ export default function MapView({
 
   }, [routes, mapReady]);
 
+  useEffect(() => {
+  if (!mapReady) return;
+
+  const map = mapRef.current?.getMap();
+
+  if (!map) return;
+
+  const observer = new ResizeObserver(() => {
+    map.resize();
+  });
+
+  observer.observe(map.getContainer());
+
+  return () => observer.disconnect();
+
+}, [mapReady]);
+
   return (
     <Map
       ref={mapRef}
@@ -85,15 +127,57 @@ export default function MapView({
         height: "100%",
       }}
       onLoad={() => setMapReady(true)}
-      interactiveLayerIds={
-        routes.map((route) => `route-${route.id}`)
-      }
+      interactiveLayerIds={[
+        ...routes.map(
+          (route) => `route-${route.id}`,
+        ),
+
+        ...(routes.length > 0
+          ? [CHECKPOINT_LAYER_ID]
+          : []),
+      ]}
       onClick={(event) => {
 
-        const feature = event.features?.[0];
+        const checkpointFeature =
+          event.features?.find(
+            (feature) =>
+              feature.layer.id ===
+              CHECKPOINT_LAYER_ID,
+          );
+
+        if (checkpointFeature) {
+
+          const routeId =
+            checkpointFeature.properties?.routeId;
+
+          const checkpointId =
+            checkpointFeature.properties?.checkpointId;
+
+          if (
+            typeof routeId === "string" &&
+            typeof checkpointId === "string"
+          ) {
+            onRouteSelect(routeId);
+
+            setCheckpointSelection({
+              routeId,
+              checkpointId,
+            });
+
+            return;
+          }
+        }
+
+        setCheckpointSelection(null);
+
+        const routeFeature =
+          event.features?.find(
+            (feature) =>
+              feature.layer.id.startsWith("route-"),
+          );
 
         const routeId =
-          feature?.properties?.routeId;
+          routeFeature?.properties?.routeId;
 
         if (typeof routeId === "string") {
           onRouteSelect(routeId);
@@ -160,6 +244,11 @@ export default function MapView({
         );
       })}
 
+      <CheckpointLayer
+        routes={routes}
+        selectedRouteId={selectedRouteId}
+      />
+
       {origin && (
         <Marker
           latitude={origin.lat}
@@ -182,6 +271,15 @@ export default function MapView({
             B
           </div>
         </Marker>
+      )}
+      {selectedCheckpoint && checkpointRoute && (
+        <CheckpointPopup
+          checkpoint={selectedCheckpoint}
+          routeName={checkpointRoute.name}
+          onClose={() => {
+            setCheckpointSelection(null);
+          }}
+        />
       )}
 
     </Map>

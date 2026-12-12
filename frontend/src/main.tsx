@@ -11,7 +11,6 @@ import App from "./App";
 import "./index.css";
 import "maplibre-gl/dist/maplibre-gl.css";
 
-// Configure MapLibre Web Worker
 setWorkerUrl(workerUrl);
 
 createRoot(document.getElementById("root")!).render(
