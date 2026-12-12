@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -184,6 +185,14 @@ CACHES = {
         },
     }
 }
+
+HERE_SEARCH_CENTER = os.getenv("HERE_SEARCH_CENTER", "39.8283,-98.5795")
+
+HERE_COUNTRY_CODE = os.getenv("HERE_COUNTRY_CODE", "USA")
+
+HERE_REQUEST_TIMEOUT = 30
+
+HERE_MAX_ALTERNATIVES = 2
 
 CORS_ALLOWED_ORIGINS = [
     origin.strip()
