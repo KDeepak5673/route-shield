@@ -1,8 +1,33 @@
 from django.urls import path
-from .views import health_check
+
+from .views import (
+    generate_routes,
+    geocode_location,
+    health_check,
+    search_locations,
+)
 
 app_name = "routing"
 
 urlpatterns = [
-    path("health/", health_check, name="health_check"),
+    path(
+        "health/",
+        health_check,
+        name="health_check",
+    ),
+    path(
+        "locations/search/",
+        search_locations,
+        name="search_locations",
+    ),
+    path(
+        "locations/geocode/",
+        geocode_location,
+        name="geocode_location",
+    ),
+    path(
+        "routes/generate/",
+        generate_routes,
+        name="generate_routes",
+    ),
 ]
