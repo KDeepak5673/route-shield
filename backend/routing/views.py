@@ -3,6 +3,12 @@ from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
+import logging
+
+from .services.checkpoints import CheckpointService
+from .exceptions import ProviderError
+
+logger = logging.getLogger(__name__)
 
 @api_view(["GET"])
 def health_check(request):
@@ -68,7 +74,9 @@ def geocode_location(request):
 @api_view(["POST"])
 def generate_routes(request):
 
-    serializer = RouteRequestSerializer(data=request.data)
+    serializer = RouteRequestSerializer(
+        data=request.data
+    )
 
     serializer.is_valid(raise_exception=True)
 
@@ -80,13 +88,59 @@ def generate_routes(request):
         departure_time=data["departure_time"],
     )
 
+    interval = data["checkpoint_interval_miles"]
+
+    for route in result["routes"]:
+
+        try:
+
+            checkpoints = CheckpointService.generate(
+                route,
+                interval,
+            )
+
+        except (
+            ValueError,
+            KeyError,
+            TypeError,
+            IndexError,
+        ) as exc:
+
+            logger.warning(
+                "Unable to generate route checkpoints."
+            )
+
+            raise ProviderError(
+                "Unable to process the route geometry "
+                "or travel timestamps."
+            ) from exc
+
+        route["checkpoints"] = checkpoints
+
+        route["checkpoint_count"] = len(
+            checkpoints
+        )
+
+        route["checkpoint_interval_miles"] = interval
+
+        methods = {
+            checkpoint["eta_method"]
+            for checkpoint in checkpoints
+        }
+
+        route["eta_method"] = (
+            next(iter(methods))
+            if len(methods) == 1
+            else "mixed"
+        )
+
     return Response(
         {
             "origin": data["origin"],
             "destination": data["destination"],
             "departure_time": data["departure_time"],
             "load_weight_lb": data["load_weight_lb"],
-            "checkpoint_interval_miles": (data["checkpoint_interval_miles"]),
+            "checkpoint_interval_miles": interval,
             "route_count": len(result["routes"]),
             "routes": result["routes"],
             "warnings": result["warnings"],

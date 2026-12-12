@@ -65,6 +65,35 @@ npm run dev
 - Backend: http://localhost:8000
 - Health check: http://localhost:8000/api/v1/health/
 
+## Checkpoint and ETA Engine
+
+RouteShield generates weather sampling checkpoints at configurable intervals of 10, 25, or 50 miles along each alternative truck route.
+
+### Implementation
+
+- WGS84 geodesic calculations using PyProj.
+- Cumulative distance profiles for route sections.
+- Provider-reported mileage reconciled with decoded route geometry.
+- Binary search and geographic coordinate interpolation.
+- Origin and destination checkpoints.
+- Final partial-distance segment handling.
+- Maneuver-based arrival time estimation.
+- Section-based fallback when maneuver information is unavailable.
+- UTC timestamp normalization.
+- Efficient GeoJSON-based checkpoint visualization using MapLibre.
+
+### ETA Estimation
+
+Checkpoint arrival times are estimated using HERE Routing API maneuver offsets and durations, reconciled with section departure and arrival timestamps. When maneuver information is incomplete, section-level proportional interpolation is used.
+
+Checkpoint responses preserve distance from origin, distance from the previous checkpoint, geographic coordinates, estimated arrival timestamp, and estimation method.
+
+### Limitations
+
+Checkpoint locations are approximations derived from the routing provider's compressed geometry. ETA calculations assume uniform movement within individual maneuver intervals and do not independently account for mandatory driver rest periods or unforeseen delays.
+
+Weather forecasts and weather-related risk assessments are implemented in subsequent development phases.
+
 ## Development Progress
 
 - [x] Project architecture

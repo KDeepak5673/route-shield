@@ -105,10 +105,14 @@ export default function Dashboard() {
     });
   }
 
-  return (
-    <div className="flex min-h-screen flex-col bg-slate-50">
+  const selectedRoute = result?.routes.find(
+    (route) => route.id === selectedRouteId,
+  );
 
-      <header className="flex items-center gap-3 bg-brand-primary px-6 py-4 text-white">
+  return (
+    <div className="flex min-h-dvh w-full flex-col bg-slate-50 lg:h-dvh lg:overflow-hidden">
+
+      <header className="flex shrink-0 items-center gap-3 bg-brand-primary px-6 py-4 text-white">
 
         <ShieldCheck size={28} />
 
@@ -124,9 +128,9 @@ export default function Dashboard() {
 
       </header>
 
-      <main className="flex flex-1 flex-col lg:h-[calc(100dvh-76px)] lg:flex-row">
+      <main className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[384px_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
 
-        <aside className="w-full space-y-5 overflow-y-auto border-r border-slate-200 bg-white p-5 lg:w-96 lg:shrink-0">
+        <aside className="min-h-0 min-w-0 space-y-5 border-r border-slate-200 bg-white p-5 lg:overflow-y-auto">
 
           <div>
             <h2 className="text-xl font-semibold">
@@ -221,11 +225,10 @@ export default function Dashboard() {
                         key={value}
                         aria-pressed={interval === value}
                         onClick={() => setInterval(value)}
-                        className={`flex-1 rounded-lg border p-2 text-sm ${
-                          interval === value
-                            ? "bg-brand-primary text-white"
-                            : "bg-white text-slate-700"
-                        }`}
+                        className={`flex-1 rounded-lg border p-2 text-sm ${interval === value
+                          ? "bg-brand-primary text-white"
+                          : "bg-white text-slate-700"
+                          }`}
                       >
                         {value} mi
                       </button>
@@ -288,11 +291,10 @@ export default function Dashboard() {
                   onClick={() =>
                     setSelectedRouteId(route.id)
                   }
-                  className={`w-full rounded-lg border p-4 text-left ${
-                    selectedRouteId === route.id
-                      ? "border-teal-600 bg-teal-50"
-                      : "border-slate-200"
-                  }`}
+                  className={`w-full rounded-lg border p-4 text-left ${selectedRouteId === route.id
+                    ? "border-teal-600 bg-teal-50"
+                    : "border-slate-200"
+                    }`}
                 >
 
                   <h3 className="font-semibold">
@@ -312,6 +314,42 @@ export default function Dashboard() {
                   <p className="mt-1 text-xs text-slate-500">
                     Arrival: {formatDateTime(route.arrival_time)}
                   </p>
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+
+                    <div className="rounded-md bg-slate-100 p-2">
+
+                      <p className="text-xs text-slate-500">
+                        Checkpoints
+                      </p>
+
+                      <p className="font-semibold">
+                        {route.checkpoint_count}
+                      </p>
+
+                    </div>
+
+                    <div className="rounded-md bg-slate-100 p-2">
+
+                      <p className="text-xs text-slate-500">
+                        Sampling interval
+                      </p>
+
+                      <p className="font-semibold">
+                        {route.checkpoint_interval_miles} mi
+                      </p>
+
+                    </div>
+
+                  </div>
+
+                  <p className="mt-2 text-xs text-slate-500">
+                    ETA method:{" "}
+                    {route.eta_method === "maneuver_based"
+                      ? "Maneuver-based"
+                      : route.eta_method === "mixed"
+                        ? "Mixed section estimates"
+                        : "Section-based"}
+                  </p>
 
                   {route.critical_violation && (
                     <p className="mt-2 text-sm font-semibold text-red-700">
@@ -322,6 +360,81 @@ export default function Dashboard() {
                 </button>
               ))}
 
+              {selectedRoute && (
+                <section className="space-y-3 border-t pt-4">
+
+                  <details>
+
+                    <summary className="cursor-pointer font-semibold">
+                      Checkpoint details ({selectedRoute.checkpoint_count})
+                    </summary>
+
+                    <div className="mt-3 max-h-80 overflow-auto rounded-lg border">
+
+                      <table className="w-full text-left text-xs">
+
+                        <thead className="sticky top-0 bg-slate-100">
+
+                          <tr>
+                            <th className="p-2">
+                              Point
+                            </th>
+
+                            <th className="p-2">
+                              Miles
+                            </th>
+
+                            <th className="p-2">
+                              ETA
+                            </th>
+                          </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                          {selectedRoute.checkpoints.map(
+                            (checkpoint) => (
+
+                              <tr
+                                key={checkpoint.id}
+                                className="border-t"
+                              >
+
+                                <td className="p-2">
+
+                                  {checkpoint.type === "ORIGIN"
+                                    ? "Origin"
+                                    : checkpoint.type === "DESTINATION"
+                                      ? "Destination"
+                                      : `CP ${checkpoint.index}`}
+
+                                </td>
+
+                                <td className="p-2">
+                                  {checkpoint.distance_miles}
+                                </td>
+
+                                <td className="p-2">
+                                  {formatDateTime(checkpoint.eta)}
+                                </td>
+
+                              </tr>
+
+                            ),
+                          )}
+
+                        </tbody>
+
+                      </table>
+
+                    </div>
+
+                  </details>
+
+                </section>
+              )}
+
               <p className="text-xs text-slate-500">
                 Weather risk has not yet been assessed.
               </p>
@@ -331,19 +444,18 @@ export default function Dashboard() {
 
         </aside>
 
-        <section className="h-[65vh] flex-1 lg:h-full">
+        <section className="relative h-[65dvh] min-h-[400px] min-w-0 lg:h-full lg:min-h-0 lg:overflow-hidden">
 
           <MapView
             routes={result?.routes ?? EMPTY_ROUTES}
             selectedRouteId={selectedRouteId}
             onRouteSelect={setSelectedRouteId}
             origin={result?.origin ?? origin}
-            destination={
-              result?.destination ?? destination
-            }
+            destination={result?.destination ?? destination}
           />
 
         </section>
+
 
       </main>
 

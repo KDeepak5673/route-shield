@@ -30,18 +30,56 @@ export interface RouteNotice {
   title?: string;
 }
 
+export type CheckpointType =
+  | "ORIGIN"
+  | "CHECKPOINT"
+  | "DESTINATION";
+
+export type EtaMethod =
+  | "maneuver_based"
+  | "section_linear";
+
+export interface Checkpoint {
+  id: string;
+  index: number;
+  type: CheckpointType;
+  section_id: string;
+
+  lat: number;
+  lng: number;
+
+  distance_meters: number;
+  distance_miles: number;
+
+  segment_distance_meters: number;
+  segment_distance_miles: number;
+
+  eta: string;
+  eta_method: EtaMethod;
+}
+
 export interface TruckRoute {
   id: string;
   name: string;
   description: string;
+
   distance_meters: number;
   distance_miles: number;
   duration_seconds: number;
+
   departure_time: string;
   arrival_time: string;
+
   geometry: LineString;
   notices: RouteNotice[];
+
   critical_violation: boolean;
+
+  checkpoint_count: number;
+  checkpoint_interval_miles: 10 | 25 | 50;
+  eta_method: EtaMethod | "mixed";
+
+  checkpoints: Checkpoint[];
 }
 
 export interface RouteResponse extends RouteRequest {
