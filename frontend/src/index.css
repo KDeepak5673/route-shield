@@ -3,6 +3,16 @@
 @theme {
   --color-brand-primary: #0c2635;
   --color-brand-accent: #0d9488;
+  --color-brand-hover: #0f766e;
+  --color-surface: #ffffff;
+  --color-ink: #0f172a;
+  --color-secondary: #475569;
+  --color-muted: #64748b;
+  --color-border: #e2e8f0;
+  --spacing: 0.25rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
   --color-app-background: #f8fafc;
 
   --color-risk-low: #22c55e;
@@ -13,20 +23,71 @@
   --color-risk-unknown: #94a3b8;
 }
 
-:root {
-  font-family: Inter, Arial, sans-serif;
-  color: #0f172a;
-  background-color: #f8fafc;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
+@layer base {
+  :root {
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-ink);
+    background-color: var(--color-app-background);
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    scrollbar-color: var(--color-muted) var(--color-app-background);
+  }
+
+  body {
+    margin: 0;
+    min-width: 320px;
+    min-height: 100vh;
+  }
+
+  :where(form input, form button) {
+    min-width: 0;
+    color: var(--color-ink);
+    border-color: var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    font: inherit;
+  }
+
+  :where(button, input, summary) {
+    transition:
+      border-color 120ms,
+      background-color 120ms,
+      box-shadow 120ms;
+  }
+
+  :where(button:enabled, summary) {
+    cursor: pointer;
+  }
+
+  :where(form button:enabled:hover, form input:enabled:hover) {
+    border-color: var(--color-brand-accent);
+    box-shadow: 0 0 0 1px var(--color-brand-accent);
+  }
+
+  :where(button:enabled:active) {
+    box-shadow: inset 0 0 0 2px var(--color-brand-hover);
+  }
+
+  :where(button, input):disabled {
+    cursor: not-allowed;
+    opacity: 0.65;
+  }
 }
 
-body {
-  margin: 0;
-  min-width: 320px;
-  min-height: 100vh;
+:where(button, input, summary, a, [tabindex]):focus-visible {
+  outline: 3px solid var(--color-brand-hover);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--color-surface);
 }
 
-* {
-  box-sizing: border-box;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
