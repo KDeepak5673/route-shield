@@ -8,7 +8,7 @@ import LocationAutocomplete from "../components/trip/LocationAutocomplete";
 import MapView from "../components/map/MapView";
 
 import { generateRoutes } from "../services/route.service";
-import { formatDuration, formatDateTime } from "../utils/formatters";
+import { formatDuration, formatDateTime, formatWeatherValue } from "../utils/formatters";
 
 import type {
   Location,
@@ -251,8 +251,8 @@ export default function Dashboard() {
                 <Route size={18} />
 
                 {mutation.isPending
-                  ? "Generating routes..."
-                  : "Generate Routes"}
+                  ? "Analyzing routes and weather..."
+                  : "Analyze Routes"}
               </button>
 
             </fieldset>
@@ -351,6 +351,53 @@ export default function Dashboard() {
                         : "Section-based"}
                   </p>
 
+                  {route.weather_coverage && (
+
+                    <div className="mt-3 space-y-2 border-t pt-3">
+
+                      <div className="flex items-center justify-between">
+
+                        <span className="text-xs text-slate-500">
+                          Weather coverage
+                        </span>
+
+                        <span className="text-xs font-semibold">
+                          {route.weather_coverage.coverage_percent}%
+                        </span>
+
+                      </div>
+
+                      <div className="h-2 overflow-hidden rounded-full bg-slate-200">
+
+                        <div
+                          className="h-full rounded-full bg-teal-600"
+                          style={{
+                            width: `${route.weather_coverage.coverage_percent}%`,
+                          }}
+                        />
+
+                      </div>
+
+                      <p className="text-xs text-slate-500">
+
+                        {route.weather_coverage.available_checkpoints}
+                        {" / "}
+                        {route.weather_coverage.total_checkpoints}
+                        {" checkpoints with complete weather"}
+
+                      </p>
+
+                      {!route.weather_complete && (
+
+                        <p className="rounded-md bg-amber-50 p-2 text-xs text-amber-800">
+                          Incomplete forecast coverage
+                        </p>
+
+                      )}
+
+                    </div>
+                  )}
+
                   {route.critical_violation && (
                     <p className="mt-2 text-sm font-semibold text-red-700">
                       Critical routing restriction
@@ -371,7 +418,7 @@ export default function Dashboard() {
 
                     <div className="mt-3 max-h-80 overflow-auto rounded-lg border">
 
-                      <table className="w-full text-left text-xs">
+                      <table className="w-full min-w-[580px] text-left text-xs">
 
                         <thead className="sticky top-0 bg-slate-100">
 
@@ -387,6 +434,18 @@ export default function Dashboard() {
                             <th className="p-2">
                               ETA
                             </th>
+
+                            <th className="p-2">
+                              Wind (mph)
+                            </th>
+
+                            <th className="p-2">
+                              Rain (in/hr)
+                            </th>
+
+                            <th className="p-2">
+                              Snow (in/hr)
+                            </th>
                           </tr>
 
                         </thead>
@@ -400,6 +459,36 @@ export default function Dashboard() {
                                 key={checkpoint.id}
                                 className="border-t"
                               >
+
+                                <td className="p-2">
+
+                                  {formatWeatherValue(
+                                    checkpoint.weather?.wind_mph,
+                                    "",
+                                    1,
+                                  )}
+
+                                </td>
+
+                                <td className="p-2">
+
+                                  {formatWeatherValue(
+                                    checkpoint.weather?.rain_in_per_hour,
+                                    "",
+                                    3,
+                                  )}
+
+                                </td>
+
+                                <td className="p-2">
+
+                                  {formatWeatherValue(
+                                    checkpoint.weather?.snow_in_per_hour,
+                                    "",
+                                    3,
+                                  )}
+
+                                </td>
 
                                 <td className="p-2">
 
@@ -436,7 +525,8 @@ export default function Dashboard() {
               )}
 
               <p className="text-xs text-slate-500">
-                Weather risk has not yet been assessed.
+                Weather forecasts retrieved where available.
+                Risk classification is not yet implemented.
               </p>
 
             </section>
@@ -455,6 +545,15 @@ export default function Dashboard() {
           />
 
         </section>
+
+        <a
+          href="https://open-meteo.com/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="block text-xs text-slate-500 underline"
+        >
+          Weather data by Open-Meteo
+        </a>
 
 
       </main>

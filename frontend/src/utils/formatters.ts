@@ -24,3 +24,20 @@ export function formatDateTime(
     },
   ) + " UTC";
 }
+
+export function formatWeatherValue(
+  value: number | null | undefined,
+  unit: string,
+  decimals = 1,
+): string {
+
+  if (
+    value === null ||
+    value === undefined ||
+    !Number.isFinite(value)
+  ) {
+    return "N/A";
+  }
+
+  return `${value.toFixed(decimals)} ${unit}`;
+}

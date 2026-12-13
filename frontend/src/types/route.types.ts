@@ -1,5 +1,10 @@
 import type { LineString } from "geojson";
 
+import type {
+  CheckpointWeather,
+  WeatherCoverage,
+} from "./weather.types";
+
 export interface Location {
   id?: string | null;
   name: string;
@@ -56,6 +61,8 @@ export interface Checkpoint {
 
   eta: string;
   eta_method: EtaMethod;
+
+  weather?: CheckpointWeather;
 }
 
 export interface TruckRoute {
@@ -80,10 +87,22 @@ export interface TruckRoute {
   eta_method: EtaMethod | "mixed";
 
   checkpoints: Checkpoint[];
+
+  weather_complete?: boolean;
+
+  weather_coverage?: WeatherCoverage;
 }
 
 export interface RouteResponse extends RouteRequest {
   route_count: number;
   routes: TruckRoute[];
   warnings: string[];
+
+  weather_source?: string;
+
+  weather_analyzed?: boolean;
+
+  weather_complete?: boolean;
+
+  analysis_timestamp?: string;
 }

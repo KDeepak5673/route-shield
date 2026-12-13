@@ -10,10 +10,10 @@ export async function generateRoutes(
 ): Promise<RouteResponse> {
 
   const response = await api.post<RouteResponse>(
-    "/routes/generate/",
+    "/trips/analyze/",
     payload,
     {
-      timeout: 75000,
+      timeout: 180000,
     },
   );
 
