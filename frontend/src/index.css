@@ -220,3 +220,25 @@
   letter-spacing: .04em;
   text-transform: uppercase;
 }
+
+/* Keep scrolling local when the timeline and sample table are open. */
+main:has(#forecast-panel) .planning-scroll {
+  position: relative;
+}
+
+#forecast-panel {
+  container-type: inline-size;
+  padding-inline: max(0.75rem, env(safe-area-inset-left)) max(0.75rem, env(safe-area-inset-right));
+}
+
+@media (max-height: 600px) {
+  #forecast-panel {
+    max-height: 27dvh;
+  }
+  #map-workspace:has(#forecast-panel) .weather-credit > div {
+    padding-block: 0;
+  }
+  #map-workspace:has(#forecast-panel) .weather-credit a {
+    padding-block: 0.25rem;
+  }
+}

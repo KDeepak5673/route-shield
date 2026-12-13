@@ -21,6 +21,7 @@ import {
 
 import CheckpointPopup from "./CheckpointPopup";
 
+import WeatherHeatmapLayer from "./WeatherHeatmapLayer";
 import RiskRouteLayer from "./RiskRouteLayer";
 
 import { RISK_CONFIG } from "../../constants/risk.constants";
@@ -213,6 +214,7 @@ export default function MapView({
             selectedRouteId={selectedRouteId}
             alternatives={layers.alternatives}
           />
+          {mapReady && <WeatherHeatmapLayer/>}
           <CheckpointLayer
             routes={routes}
             selectedRouteId={selectedRouteId}
