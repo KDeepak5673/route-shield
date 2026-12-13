@@ -39,6 +39,7 @@ export function useTripAnalysis(
     analysis,
     analyze,
     isPending: mutation.isPending,
+    pendingRequest: mutation.isPending ? mutation.variables : undefined,
     error: mutation.error,
     isStale: analysis !== null && !matchesRequest(analysis.request),
   };

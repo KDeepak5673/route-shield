@@ -4,6 +4,11 @@ import type { Location, RouteRequest } from "../types/route.types";
 export type LocationField = Location | string;
 type Interval = RouteRequest["checkpoint_interval_miles"];
 
+type Errors = Partial<
+  Record<"origin" | "destination" | "departure" | "weight" | "interval", string>
+>;
+export type TripPlannerState = ReturnType<typeof useTripPlanner>;
+
 function validLocation(value: LocationField): value is Location {
   return (
     typeof value !== "string" &&
@@ -16,32 +21,43 @@ function validLocation(value: LocationField): value is Location {
 }
 
 export function useTripPlanner() {
-  const [origin, setOrigin] = useState<LocationField>("");
-  const [destination, setDestination] = useState<LocationField>("");
-  const [departure, setDeparture] = useState(() =>
+  const [origin, updateOrigin] = useState<LocationField>("");
+  const [destination, updateDestination] = useState<LocationField>("");
+  const [departure, updateDeparture] = useState(() =>
     new Date(Date.now() + 3600000).toISOString().slice(0, 16),
   );
-  const [weight, setWeight] = useState("35000");
-  const [interval, setInterval] = useState<Interval>(25);
-  const [validationError, setValidationError] = useState("");
+  const [weight, updateWeight] = useState("35000");
+  const [interval, updateInterval] = useState<Interval>(25);
+  const [errors, setErrors] = useState<Errors>({});
+  function clearError(field: keyof Errors) {
+    setErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+  }
 
   function swapLocations() {
-    setOrigin(destination);
-    setDestination(origin);
+    clearError("origin");
+    clearError("destination");
+    updateOrigin(destination);
+    updateDestination(origin);
   }
 
   function buildRequest(): RouteRequest | null {
-    function reject(message: string) {
-      setValidationError(message);
-      return null;
-    }
-    if (!validLocation(origin) || !validLocation(destination)) {
-      return reject(
-        "Select a valid origin and destination from the suggestions.",
-      );
-    }
-    if (origin.lat === destination.lat && origin.lng === destination.lng) {
-      return reject("Origin and destination must be different.");
+    const issues: Errors = {};
+    if (!validLocation(origin))
+      issues.origin = "Select an origin from the suggestions.";
+    if (!validLocation(destination))
+      issues.destination = "Select a destination from the suggestions.";
+    if (
+      validLocation(origin) &&
+      validLocation(destination) &&
+      origin.lat === destination.lat &&
+      origin.lng === destination.lng
+    ) {
+      issues.destination = "Choose a destination different from the origin.";
     }
     const time = new Date(departure + ":00Z");
     if (
@@ -49,16 +65,27 @@ export function useTripPlanner() {
       time.getTime() <= Date.now() ||
       time.toISOString().slice(0, 16) !== departure
     ) {
-      return reject("Select a valid future departure time in UTC.");
+      issues.departure = "Select a valid future departure time in UTC.";
     }
     const load = Number(weight);
-    if (!weight.trim() || !Number.isFinite(load) || load < 0) {
-      return reject("Enter a valid non-negative cargo weight.");
+    if (
+      !weight.trim() ||
+      !Number.isFinite(load) ||
+      load < 0 ||
+      !/^(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(weight.trim())
+    ) {
+      issues.weight = "Enter a cargo weight of zero or more pounds.";
     }
     if (![10, 25, 50].includes(interval)) {
-      return reject("Select a checkpoint interval of 10, 25 or 50 miles.");
+      issues.interval = "Select a checkpoint interval of 10, 25 or 50 miles.";
     }
-    setValidationError("");
+    setErrors(issues);
+    if (
+      Object.keys(issues).length ||
+      !validLocation(origin) ||
+      !validLocation(destination)
+    )
+      return null;
     return {
       origin,
       destination,
@@ -89,17 +116,34 @@ export function useTripPlanner() {
 
   return {
     origin,
-    setOrigin,
+    setOrigin(value: LocationField) {
+      updateOrigin(value);
+      clearError("origin");
+      if (validLocation(destination)) clearError("destination");
+    },
     destination,
-    setDestination,
+    setDestination(value: LocationField) {
+      updateDestination(value);
+      clearError("destination");
+    },
     swapLocations,
     departure,
-    setDeparture,
+    setDeparture(value: string) {
+      updateDeparture(value);
+      clearError("departure");
+    },
     weight,
-    setWeight,
+    setWeight(value: string) {
+      updateWeight(value);
+      clearError("weight");
+    },
     interval,
-    setInterval,
-    validationError,
+    setInterval(value: Interval) {
+      updateInterval(value);
+      clearError("interval");
+    },
+    errors,
+    validationError: Object.values(errors).join(" "),
     buildRequest,
     matchesRequest,
   };

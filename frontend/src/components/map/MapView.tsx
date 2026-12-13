@@ -158,8 +158,9 @@ export default function MapView({
     >
       <NavigationControl position="top-right" />
 
-      <FullscreenControl position="top-right" />
+      <FullscreenControl position="top-right" containerId="map-workspace" />
 
+      {/* Future forecast sources belong below the ETA risk lines and checkpoints. */}
       <RiskRouteLayer routes={routes} selectedRouteId={selectedRouteId} />
 
       <CheckpointLayer routes={routes} selectedRouteId={selectedRouteId} />
