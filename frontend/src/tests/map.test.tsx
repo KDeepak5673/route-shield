@@ -21,6 +21,7 @@ import {
 } from "../constants/map.constants";
 
 const map = {
+  getBounds: () => ({ contains: () => true }),
   fitBounds: vi.fn(),
   resize: vi.fn(),
   getContainer: () => ({ clientWidth: 800, clientHeight: 500 }),
@@ -109,7 +110,9 @@ const props = () => ({
   onRouteSelect: vi.fn(),
 });
 beforeEach(() => {
-  vi.stubGlobal("matchMedia", () => ({ matches: true }));
+  vi.stubGlobal("matchMedia", () =>
+    Object.assign(new EventTarget(), { matches: true }),
+  );
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -186,6 +189,24 @@ it("fits once per response, preserves the camera on selection and fits only the 
     expect.objectContaining({ duration: 0, maxZoom: 12 }),
   );
   const data = [...sources.values()];
+  rerender(
+    <MapWorkspace
+      {...p}
+      inspecting
+      selectedCheckpoint={p.routes[0].checkpoints[1]}
+    />,
+  );
+  fireEvent.click(screen.getByRole("tab", { name: "Risk" }));
+  rerender(
+    <MapWorkspace
+      {...p}
+      inspecting
+      selectedCheckpoint={p.routes[0].checkpoints[2]}
+    />,
+  );
+  expect([...sources.values()][0]).toBe(data[0]);
+  expect([...sources.values()][1]).toBe(data[1]);
+  expect(map.fitBounds).toHaveBeenCalledTimes(1);
   rerender(<MapWorkspace {...p} selectedRouteId="B" />);
   expect(layers.get(line)?.filter).toEqual(["==", ["get", "routeId"], "B"]);
   expect([...sources.values()][0]).toBe(data[0]);

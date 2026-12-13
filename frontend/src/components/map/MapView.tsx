@@ -29,8 +29,13 @@ interface Props extends LayerProps {
   routes: TruckRoute[];
   selectedRouteId: string | null;
   onRouteSelect: (id: string) => void;
+  inspecting?: boolean;
   selectedCheckpoint?: Checkpoint;
-  onCheckpointSelect: (routeId: string, checkpointId: string) => void;
+  onCheckpointSelect: (
+    routeId: string,
+    checkpointId: string,
+    detailed?: boolean,
+  ) => void;
   onCheckpointClear: () => void;
   origin: Location | null;
   destination: Location | null;
@@ -41,6 +46,7 @@ export default function MapView({
   selectedRouteId,
   onRouteSelect,
   selectedCheckpoint,
+  inspecting,
   onCheckpointSelect,
   onCheckpointClear,
   origin,
@@ -104,10 +110,13 @@ export default function MapView({
     const map = mapRef.current;
     if (!mapReady || !selectedCheckpoint || !map) return;
     const { lng, lat } = selectedCheckpoint;
+    // Returning to preview after a resize can expose a point outside the new bounds.
     if (validPoint([lng, lat]) && !map.getBounds().contains([lng, lat])) {
-      map.panTo([lng, lat]);
+      map.panTo([lng, lat], {
+        animate: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+      });
     }
-  }, [mapReady, selectedCheckpoint]);
+  }, [mapReady, selectedCheckpoint, inspecting]);
 
   const activeRoute = routes.find((route) => route.id === selectedRouteId);
 
@@ -260,12 +269,20 @@ export default function MapView({
             );
           })}
           {/* Table inspection remains independent of intermediate circle visibility. */}
-          {selectedCheckpoint &&
+          {!inspecting &&
+            selectedCheckpoint &&
             validPoint([selectedCheckpoint.lng, selectedCheckpoint.lat]) &&
             activeRoute && (
               <CheckpointPopup
                 checkpoint={selectedCheckpoint}
                 routeName={activeRoute.name}
+                onInspect={() =>
+                  onCheckpointSelect(
+                    activeRoute.id,
+                    selectedCheckpoint.id,
+                    true,
+                  )
+                }
                 onClose={() => {
                   onCheckpointClear();
                 }}

@@ -4,7 +4,7 @@ import type { SuccessfulAnalysis } from "../../hooks/useTripAnalysis";
 import type { useRouteSelection } from "../../hooks/useRouteSelection";
 import { formatDateTime } from "../../utils/formatters";
 import { orderedRoutes, recommendedRoute } from "../../utils/routePresentation";
-import CheckpointTable from "../checkpoints/CheckpointTable";
+import CheckpointTableDialog from "../checkpoints/CheckpointTableDialog";
 import RouteCard from "../routes/RouteCard";
 import RecommendationPanel from "../recommendation/RecommendationPanel";
 import RouteComparisonDialog from "../recommendation/RouteComparisonDialog";
@@ -45,8 +45,7 @@ export default function RouteResults({
     showMap();
   }
   function inspectCheckpoint(routeId: string, pointId: string) {
-    selection.selectCheckpoint(routeId, pointId);
-    document.getElementById("map-workspace")?.focus({ preventScroll: true });
+    selection.selectCheckpoint(routeId, pointId, true);
     showMap();
   }
   return (
@@ -170,16 +169,12 @@ export default function RouteResults({
         );
       })}
       {selectedRoute && (
-        <details className="min-w-0 border-t border-border">
-          <summary className="cursor-pointer py-3 text-sm font-semibold">
-            Checkpoint details ({selectedRoute.checkpoint_count})
-          </summary>
-          <CheckpointTable
-            route={selectedRoute}
-            selectedCheckpointId={selectedCheckpoint?.id}
-            onInspect={inspectCheckpoint}
-          />
-        </details>
+        <CheckpointTableDialog
+          key={selectedRoute.id}
+          route={selectedRoute}
+          selectedCheckpointId={selectedCheckpoint?.id}
+          onInspect={inspectCheckpoint}
+        />
       )}
       {result.risk_analyzed && routes.length > 0 && (
         <p className="text-xs text-secondary">

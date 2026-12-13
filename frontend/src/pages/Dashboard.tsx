@@ -63,6 +63,9 @@ export default function Dashboard() {
       )}
     >
       <MapWorkspace
+        inspecting={selection.inspecting}
+        analyzedWeight={analysis?.request.load_weight_lb}
+        stale={isStale}
         riskAnalyzed={result?.risk_analyzed}
         recommendedId={selection.recommendedId}
         routes={result?.routes ?? EMPTY_ROUTES}

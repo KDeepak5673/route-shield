@@ -6,6 +6,7 @@ interface Selection {
   request: SuccessfulAnalysis["request"];
   routeId: string;
   checkpointId: string | null;
+  detailed?: boolean;
 }
 
 export function useRouteSelection(analysis: SuccessfulAnalysis | null) {
@@ -33,14 +34,23 @@ export function useRouteSelection(analysis: SuccessfulAnalysis | null) {
     setSelection({ request: analysis.request, routeId, checkpointId: null });
   }
 
-  function selectCheckpoint(routeId: string, checkpointId: string) {
+  function selectCheckpoint(
+    routeId: string,
+    checkpointId: string,
+    detailed = false,
+  ) {
     const route = analysis?.result.routes.find((item) => item.id === routeId);
     if (
       !analysis ||
       !route?.checkpoints.some((point) => point.id === checkpointId)
     )
       return;
-    setSelection({ request: analysis.request, routeId, checkpointId });
+    setSelection({
+      request: analysis.request,
+      routeId,
+      checkpointId,
+      detailed,
+    });
   }
 
   function clearCheckpoint() {
@@ -58,6 +68,7 @@ export function useRouteSelection(analysis: SuccessfulAnalysis | null) {
     recommendedId: preferred?.id,
     selectedRouteId: selectedRoute?.id ?? null,
     selectedCheckpoint,
+    inspecting: Boolean(current?.detailed && selectedCheckpoint),
     selectRoute,
     selectCheckpoint,
     clearCheckpoint,

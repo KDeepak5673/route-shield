@@ -3,6 +3,7 @@ import { useState, type ComponentProps, type ReactNode } from "react";
 import { metric } from "../../utils/routePresentation";
 import { formatDuration } from "../../utils/formatters";
 import MapView from "./MapView";
+import CheckpointInspector from "../checkpoints/CheckpointInspector";
 import RiskLegend from "./RiskLegend";
 import RiskBadge from "../risk/RiskBadge";
 import { CloudSun } from "lucide-react";
@@ -12,6 +13,8 @@ interface Props extends Omit<
   ComponentProps<typeof MapView>,
   "layers" | "onLayers"
 > {
+  analyzedWeight?: number;
+  stale?: boolean;
   recommendedId?: string;
   riskAnalyzed?: boolean;
   forecastPanel?: ReactNode;
@@ -21,6 +24,8 @@ export default function MapWorkspace({
   recommendedId,
   riskAnalyzed,
   forecastPanel,
+  analyzedWeight,
+  stale,
   ...props
 }: Props) {
   const [layers, setLayers] = useState(DEFAULT_LAYERS);
@@ -34,10 +39,35 @@ export default function MapWorkspace({
       id="map-workspace"
       className="flex h-full min-h-0 min-w-0 flex-col bg-app-background"
     >
-      <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden [container-type:size]">
-        <div className="absolute inset-0">
-          <MapView {...props} layers={layers} onLayers={setLayers} />
+      <div className="flex min-h-0 min-w-0 flex-1">
+        <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden [container-type:size]">
+          <div className="absolute inset-0">
+            <MapView {...props} layers={layers} onLayers={setLayers} />
+          </div>
         </div>
+        {props.inspecting && props.selectedCheckpoint && selectedRoute && (
+          <CheckpointInspector
+            point={props.selectedCheckpoint}
+            route={selectedRoute}
+            weight={analyzedWeight}
+            stale={stale}
+            onNavigate={(id) =>
+              props.onCheckpointSelect(selectedRoute.id, id, true)
+            }
+            onClose={() => {
+              props.onCheckpointSelect(
+                selectedRoute.id,
+                props.selectedCheckpoint!.id,
+              );
+              requestAnimationFrame(() =>
+                (
+                  document.getElementById("checkpoint-preview-action") ??
+                  document.getElementById("map-workspace")
+                )?.focus({ preventScroll: true }),
+              );
+            }}
+          />
+        )}
       </div>
       {/* The independent forecast timeline will reserve space below the map. */}
       {forecastPanel}

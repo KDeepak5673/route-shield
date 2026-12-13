@@ -154,6 +154,8 @@ it("preserves selection, recommendation, checkpoints and stale results without r
   await user.click(button(/^Select Route A$/));
   await user.click(screen.getByText(/Checkpoint details/));
   await user.click(button(/Inspect CP 1/));
+  expect(screen.getByRole("tab", { name: "Weather" })).toBeTruthy();
+  await user.click(button(/Close checkpoint inspector/));
   await user.click(screen.getByRole("radio", { name: "50 mi" }));
   await user.click(button(/Collapse/));
   await user.click(button(/Hide trip/));

@@ -14,7 +14,12 @@ export default function CheckpointTable({
   onInspect,
 }: Props) {
   return (
-    <div className="mt-3 max-h-80 min-w-0 max-w-full overflow-auto rounded-lg border border-slate-200">
+    <div
+      role="region"
+      aria-label="Checkpoint measurements"
+      tabIndex={0}
+      className="max-h-[65dvh] min-h-0 min-w-0 max-w-full overflow-auto overscroll-contain scroll-pt-12 border-t border-border focus-visible:outline-offset-[-3px]"
+    >
       <table
         aria-label={route.name + " checkpoints"}
         className="w-full whitespace-nowrap text-left text-xs"
@@ -67,13 +72,13 @@ export default function CheckpointTable({
                     type="button"
                     aria-label={"Inspect " + name}
                     aria-current={selected}
-                    className="min-h-10 px-2 text-teal-800 underline"
+                    className="min-h-11 rounded-md px-3 font-semibold text-brand-hover underline aria-[current=true]:bg-teal-100"
                     onClick={() => onInspect(route.id, point.id)}
                   >
                     {name}
                   </button>
                 </th>
-                <td>{point.distance_miles}</td>
+                <td>{point.distance_miles ?? "N/A"}</td>
                 <td>{formatDateTime(point.eta)}</td>
                 <td>{formatWeatherValue(weather?.wind_mph, "")}</td>
                 <td>{formatWeatherValue(weather?.rain_in_per_hour, "", 3)}</td>

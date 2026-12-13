@@ -13,7 +13,7 @@ export function formatDuration(
 }
 
 export function formatDateTime(
-  timestamp: string,
+  timestamp?: string | null,
 ): string {
 
   if (!timestamp || !Number.isFinite(Date.parse(timestamp))) return "N/A";
