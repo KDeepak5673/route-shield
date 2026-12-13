@@ -1,4 +1,7 @@
-import type { TripRecommendation } from "../types/recommendation.types";
+import type {
+  DecidingCriterion,
+  TripRecommendation,
+} from "../types/recommendation.types";
 import type { TruckRoute } from "../types/route.types";
 
 // Preserve provider order for routes without a rank, including exclusions.
@@ -43,3 +46,17 @@ export function metric(
       : value.toLocaleString("en-US", { maximumFractionDigits: digits });
   return amount + unit;
 }
+
+export const criteria: Record<DecidingCriterion, string> = {
+  severe_miles: "Fewest Severe miles",
+  high_miles: "Fewest High miles",
+  average_risk: "Lowest average risk",
+  duration_seconds: "Shortest travel time",
+  only_eligible_route: "Only eligible route",
+  tie_breaker: "Equal ranking metrics",
+};
+export const etaLabels = {
+  maneuver_based: "Maneuver-based",
+  section_linear: "Section-based",
+  mixed: "Mixed section estimates",
+};

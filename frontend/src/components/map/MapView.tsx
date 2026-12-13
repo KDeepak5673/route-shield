@@ -1,14 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useMemo, useEffect, useRef, useState } from "react";
 
-import Map, {
-  NavigationControl,
-  FullscreenControl,
-  Marker,
-} from "react-map-gl/maplibre";
+import Map, { NavigationControl, Marker } from "react-map-gl/maplibre";
 
 import type { MapRef } from "react-map-gl/maplibre";
 
-import { LngLatBounds } from "maplibre-gl";
+import { buildBounds, pickFeature, validPoint } from "../../utils/mapGeometry";
+import MapToolbar, { type LayerProps } from "./MapToolbar";
+import MapStatus, { type MapState } from "./MapStatus";
 
 import "maplibre-gl/dist/maplibre-gl.css";
 
@@ -18,6 +16,7 @@ import CheckpointLayer from "./CheckpointLayer";
 import {
   CHECKPOINT_LAYER_ID,
   RISK_ROUTE_LAYER_IDS,
+  SELECTED_ROUTE_LAYER_ID,
 } from "../../constants/map.constants";
 
 import CheckpointPopup from "./CheckpointPopup";
@@ -26,7 +25,7 @@ import RiskRouteLayer from "./RiskRouteLayer";
 
 import { RISK_CONFIG } from "../../constants/risk.constants";
 
-interface Props {
+interface Props extends LayerProps {
   routes: TruckRoute[];
   selectedRouteId: string | null;
   onRouteSelect: (id: string) => void;
@@ -46,30 +45,44 @@ export default function MapView({
   onCheckpointClear,
   origin,
   destination,
+  layers,
+  onLayers,
 }: Props) {
   const mapRef = useRef<MapRef>(null);
 
-  const [mapReady, setMapReady] = useState(false);
-
+  const [status, setStatus] = useState<MapState>("loading");
+  const [attempt, setAttempt] = useState(0);
+  // A stalled style request may never emit a load or error event. Offer manual retry only.
   useEffect(() => {
-    if (!mapReady || routes.length === 0) return;
-
-    const bounds = new LngLatBounds();
-
-    for (const route of routes) {
-      for (const point of route.geometry.coordinates) {
-        bounds.extend([point[0], point[1]]);
-      }
-    }
-
-    if (!bounds.isEmpty()) {
-      mapRef.current?.fitBounds(bounds, {
-        padding: 60,
-        duration: 700,
-        maxZoom: 12,
-      });
-    }
-  }, [routes, mapReady]);
+    if (status !== "loading") return;
+    const timer = window.setTimeout(() => setStatus("style"), 30000);
+    return () => window.clearTimeout(timer);
+  }, [status, attempt]);
+  const mapReady = status === "ready" || status === "tiles";
+  const bounds = useMemo(() => buildBounds(routes), [routes]);
+  const selectedBounds = selectedRouteId
+    ? bounds.byId.get(selectedRouteId)
+    : null;
+  const fit = useCallback((box: typeof bounds.all) => {
+    const map = mapRef.current;
+    if (!map || !box) return;
+    const { clientWidth, clientHeight } = map.getContainer();
+    const padding = Math.min(
+      72,
+      Math.floor(Math.min(clientWidth, clientHeight) * 0.21),
+    );
+    map.fitBounds(box, {
+      padding,
+      maxZoom: 12,
+      duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? 0
+        : 600,
+    });
+  }, []);
+  // A new response has a fresh routes array even if HERE reuses the IDs.
+  useEffect(() => {
+    if (mapReady) fit(bounds.all);
+  }, [mapReady, bounds, fit]);
 
   useEffect(() => {
     if (!mapReady) return;
@@ -91,7 +104,7 @@ export default function MapView({
     const map = mapRef.current;
     if (!mapReady || !selectedCheckpoint || !map) return;
     const { lng, lat } = selectedCheckpoint;
-    if (!map.getBounds().contains([lng, lat])) {
+    if (validPoint([lng, lat]) && !map.getBounds().contains([lng, lat])) {
       map.panTo([lng, lat]);
     }
   }, [mapReady, selectedCheckpoint]);
@@ -107,116 +120,168 @@ export default function MapView({
   );
 
   return (
-    <Map
-      ref={mapRef}
-      initialViewState={{
-        latitude: 39.8283,
-        longitude: -98.5795,
-        zoom: 4,
-      }}
-      mapStyle={
-        import.meta.env.VITE_MAP_STYLE_URL ||
-        "https://tiles.openfreemap.org/styles/liberty"
-      }
-      style={{
-        width: "100%",
-        height: "100%",
-      }}
-      onLoad={() => setMapReady(true)}
-      interactiveLayerIds={
-        routes.length > 0 ? [...RISK_ROUTE_LAYER_IDS, CHECKPOINT_LAYER_ID] : []
-      }
-      onClick={(event) => {
-        const checkpointFeature = event.features?.find(
-          (feature) => feature.layer.id === CHECKPOINT_LAYER_ID,
-        );
-
-        if (checkpointFeature) {
-          const routeId = checkpointFeature.properties?.routeId;
-
-          const checkpointId = checkpointFeature.properties?.checkpointId;
-
-          if (typeof routeId === "string" && typeof checkpointId === "string") {
-            onCheckpointSelect(routeId, checkpointId);
-
-            return;
+    <div className="flex h-full min-h-0 flex-col">
+      <MapToolbar
+        layers={layers}
+        onLayers={onLayers}
+        fitAll={mapReady && bounds.all ? () => fit(bounds.all) : undefined}
+        fitSelected={
+          mapReady && selectedBounds ? () => fit(selectedBounds) : undefined
+        }
+      />
+      <div className="relative min-h-0 flex-1 [container-type:size]">
+        <Map
+          key={attempt}
+          ref={mapRef}
+          initialViewState={{
+            latitude: 39.8283,
+            longitude: -98.5795,
+            zoom: 4,
+          }}
+          mapStyle={
+            import.meta.env.VITE_MAP_STYLE_URL ||
+            "https://tiles.openfreemap.org/styles/liberty"
           }
-        }
+          style={{
+            width: "100%",
+            height: "100%",
+          }}
 
-        onCheckpointClear();
-
-        const routeFeature = event.features?.find((feature) =>
-          feature.layer.id.startsWith("route-"),
-        );
-
-        const routeId = routeFeature?.properties?.routeId;
-
-        if (typeof routeId === "string") {
-          onRouteSelect(routeId);
-        }
-      }}
-    >
-      <NavigationControl position="top-right" />
-
-      <FullscreenControl position="top-right" containerId="map-workspace" />
-
-      {/* Future forecast sources belong below the ETA risk lines and checkpoints. */}
-      <RiskRouteLayer routes={routes} selectedRouteId={selectedRouteId} />
-
-      <CheckpointLayer routes={routes} selectedRouteId={selectedRouteId} />
-
-      {[
-        {
-          label: "A",
-          location: origin,
-          checkpoint: originCheckpoint,
-          name: "Origin",
-        },
-        {
-          label: "B",
-          location: destination,
-          checkpoint: destinationCheckpoint,
-          name: "Destination",
-        },
-      ].map(({ label, location, checkpoint, name }) => {
-        const position = checkpoint ?? location;
-        if (!position) return null;
-        const { lat, lng } = position;
-
-        const level = checkpoint?.risk?.level ?? "UNKNOWN";
-
-        return (
-          <Marker key={label} latitude={lat} longitude={lng} anchor="bottom">
-            <button
-              type="button"
-              aria-label={`${name}: ${RISK_CONFIG[level].label} risk`}
-              title={`${name}: ${RISK_CONFIG[level].label}`}
-              className="rounded-full border-2 border-white px-2.5 py-1.5 font-bold text-white shadow"
-              style={{
-                backgroundColor: RISK_CONFIG[level].color,
-              }}
-              onClick={(event) => {
-                event.stopPropagation();
-
-                if (checkpoint && activeRoute) {
-                  onCheckpointSelect(activeRoute.id, checkpoint.id);
-                }
-              }}
-            >
-              {label}
-            </button>
-          </Marker>
-        );
-      })}
-      {selectedCheckpoint && activeRoute && (
-        <CheckpointPopup
-          checkpoint={selectedCheckpoint}
-          routeName={activeRoute.name}
-          onClose={() => {
+          onLoad={() => setStatus("ready")}
+          onError={(event) => {
+            // React Map GL reports constructor failures with a null target.
+            if (
+              !event.target ||
+              /webgl.*(initializ|support|context creation)/i.test(
+                event.error.message,
+              )
+            ) {
+              setStatus("webgl");
+              return;
+            }
+            const styleFailure =
+              !("sourceId" in event) &&
+              !("tile" in event) &&
+              !mapReady &&
+              !event.target.getStyle()?.layers;
+            setStatus((current) =>
+              current === "loading" && styleFailure
+                ? "style"
+                : current === "ready"
+                  ? "tiles"
+                  : current,
+            );
+          }}
+          interactiveLayerIds={
+            !mapReady || !routes.length
+              ? []
+              : [
+                  ...(layers.alternatives
+                    ? RISK_ROUTE_LAYER_IDS
+                    : [SELECTED_ROUTE_LAYER_ID]),
+                  ...(layers.checkpoints ? [CHECKPOINT_LAYER_ID] : []),
+                ]
+          }
+          onClick={(event) => {
+            if (!mapReady) return;
+            const hit = pickFeature(
+              event.features ?? [],
+              selectedRouteId,
+              layers.alternatives,
+              layers.checkpoints,
+            );
+            if (hit?.checkpointId) {
+              onCheckpointSelect(hit.routeId, hit.checkpointId);
+              return;
+            }
             onCheckpointClear();
+            if (hit) onRouteSelect(hit.routeId);
+          }}
+        >
+          <NavigationControl position="top-right" />
+          <RiskRouteLayer
+            routes={routes}
+            selectedRouteId={selectedRouteId}
+            alternatives={layers.alternatives}
+          />
+          <CheckpointLayer
+            routes={routes}
+            selectedRouteId={selectedRouteId}
+            alternatives={layers.alternatives}
+            visible={layers.checkpoints}
+          />
+          {[
+            {
+              label: "A",
+              location: origin,
+              checkpoint: originCheckpoint,
+              name: "Origin",
+            },
+            {
+              label: "B",
+              location: destination,
+              checkpoint: destinationCheckpoint,
+              name: "Destination",
+            },
+          ].map(({ label, location, checkpoint, name }) => {
+            const position = checkpoint ?? location;
+            if (!position || !validPoint([position.lng, position.lat]))
+              return null;
+            const { lat, lng } = position;
+
+            const level = checkpoint?.risk?.level ?? "UNKNOWN";
+
+            return (
+              <Marker
+                key={label}
+                latitude={lat}
+                longitude={lng}
+                anchor="bottom"
+              >
+                <button
+                  type="button"
+                  aria-label={`${name}: ${RISK_CONFIG[level].label} risk`}
+                  title={`${name}: ${RISK_CONFIG[level].label}`}
+                  className="rounded-full border-2 border-white px-2.5 py-1.5 font-bold text-white shadow"
+                  style={{
+                    backgroundColor: RISK_CONFIG[level].color,
+                  }}
+                  onClick={(event) => {
+                    event.stopPropagation();
+
+                    if (checkpoint && activeRoute) {
+                      onCheckpointSelect(activeRoute.id, checkpoint.id);
+                    }
+                  }}
+                >
+                  {label}
+                </button>
+              </Marker>
+            );
+          })}
+          {/* Table inspection remains independent of intermediate circle visibility. */}
+          {selectedCheckpoint &&
+            validPoint([selectedCheckpoint.lng, selectedCheckpoint.lat]) &&
+            activeRoute && (
+              <CheckpointPopup
+                checkpoint={selectedCheckpoint}
+                routeName={activeRoute.name}
+                onClose={() => {
+                  onCheckpointClear();
+                }}
+              />
+            )}
+        </Map>
+        <MapStatus
+          state={status}
+          empty={!routes.length}
+          dismiss={() => setStatus("ready")}
+          retry={() => {
+            setStatus("loading");
+            setAttempt((n) => n + 1);
           }}
         />
-      )}
-    </Map>
+      </div>
+    </div>
   );
 }

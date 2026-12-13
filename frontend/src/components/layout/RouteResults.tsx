@@ -7,7 +7,7 @@ import { orderedRoutes, recommendedRoute } from "../../utils/routePresentation";
 import CheckpointTable from "../checkpoints/CheckpointTable";
 import RouteCard from "../routes/RouteCard";
 import RecommendationPanel from "../recommendation/RecommendationPanel";
-import RouteComparison from "../recommendation/RouteComparison";
+import RouteComparisonDialog from "../recommendation/RouteComparisonDialog";
 
 interface Props {
   analysis: SuccessfulAnalysis;
@@ -37,6 +37,8 @@ export default function RouteResults({
     request: SuccessfulAnalysis["request"];
     id: string;
   } | null>(null);
+  const [comparing, setComparing] = useState(false);
+  if (comparing && routes.length === 0) setComparing(false);
   const previous = isPending || failed || isStale;
   function selectRoute(id: string) {
     selection.selectRoute(id);
@@ -118,20 +120,36 @@ export default function RouteResults({
           </p>
         ))}
       {routes.length > 0 && (
-        <details className="min-w-0 rounded-lg border border-border">
-          <summary className="cursor-pointer rounded-lg px-3 py-3 text-sm font-semibold text-brand-primary hover:bg-slate-50">
-            <Columns2 size={15} aria-hidden className="mr-1 inline" /> Compare
-            all routes
-          </summary>
-          <div className="p-2 pt-0">
-            <RouteComparison
-              routes={routes}
-              recommendedId={preferred?.id}
-              selectedRouteId={selectedRouteId}
-              onRouteSelect={selectRoute}
-            />
-          </div>
-        </details>
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          onClick={() => setComparing(true)}
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-brand-hover bg-surface text-sm font-semibold text-brand-hover hover:bg-teal-50"
+        >
+          <Columns2 size={17} aria-hidden />
+          Compare routes ({routes.length})
+        </button>
+      )}
+      {comparing && routes.length > 0 && (
+        <RouteComparisonDialog
+          request={request}
+          routes={routes}
+          trip={trip}
+          recommendedId={preferred?.id}
+          selectedRouteId={selectedRouteId}
+          onRouteSelect={selection.selectRoute}
+          onDismiss={() => setComparing(false)}
+          showMap={showMap}
+          status={
+            isPending
+              ? "Updating routes. Showing the previous analysis."
+              : failed
+                ? "Update failed. Showing the previous analysis."
+                : isStale
+                  ? "Trip changed. Showing the previous analysis."
+                  : undefined
+          }
+        />
       )}
       {routes.map((route) => {
         const expanded =

@@ -167,6 +167,17 @@ it("preserves selection, recommendation, checkpoints and stale results without r
   expect(canvas.dataset.route).toBe("A");
   expect(canvas.dataset.point).toBe("mid");
   expect(canvas.dataset.count).toBe("2");
+  await user.click(button(/Compare routes/));
+  await user.click(button(/Close comparison/));
+  expect(canvas.dataset.point).toBe("mid");
+  await user.click(button(/Compare routes/));
+  const comparison = within(
+    screen.getByRole("dialog", { name: "Compare routes" }),
+  );
+  await user.click(comparison.getByRole("button", { name: "Select Route B" }));
+  expect(canvas.dataset.route).toBe("B");
+  expect(canvas.dataset.point).toBeUndefined();
+  await user.keyboard("{Escape}");
   await user.click(button(/Close trip/));
   resize(true);
   await user.click(button(/Open trip/));

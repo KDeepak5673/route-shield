@@ -1,22 +1,15 @@
 import { ArrowRight, Compass, TriangleAlert } from "lucide-react";
-import type {
-  DecidingCriterion,
-  TripRecommendation,
-} from "../../types/recommendation.types";
+import type { TripRecommendation } from "../../types/recommendation.types";
 import type { TruckRoute } from "../../types/route.types";
 import { formatDuration } from "../../utils/formatters";
-import { metric, recommendedRoute } from "../../utils/routePresentation";
+import {
+  criteria,
+  metric,
+  recommendedRoute,
+} from "../../utils/routePresentation";
 import RiskBadge from "../risk/RiskBadge";
 import RecommendationTradeoffs from "./RecommendationTradeoffs";
 
-const criteria: Record<DecidingCriterion, string> = {
-  severe_miles: "Fewest Severe miles",
-  high_miles: "Fewest High miles",
-  average_risk: "Lowest average risk",
-  duration_seconds: "Shortest travel time",
-  only_eligible_route: "Only eligible route",
-  tie_breaker: "Equal ranking metrics",
-};
 interface Props {
   recommendation?: TripRecommendation;
   routes: TruckRoute[];

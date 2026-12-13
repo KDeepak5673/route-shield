@@ -1,14 +1,8 @@
 import type { TruckRoute } from "../../types/route.types";
 import { formatDateTime, formatDuration } from "../../utils/formatters";
-import { metric } from "../../utils/routePresentation";
+import { etaLabels, metric } from "../../utils/routePresentation";
 import RiskSummary from "../risk/RiskSummary";
 import RouteExclusionNotice from "./RouteExclusionNotice";
-
-const etaLabels = {
-  maneuver_based: "Maneuver-based",
-  section_linear: "Section-based",
-  mixed: "Mixed section estimates",
-};
 
 export default function RouteDetails({ route }: { route: TruckRoute }) {
   const coverage = route.weather_coverage;

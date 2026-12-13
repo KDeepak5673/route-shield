@@ -402,3 +402,191 @@ it("keeps the selected alternative and submitted weight across edits, pending an
     expect(card("B").getByText("Recommended")).toBeTruthy();
   }
 });
+
+// jsdom only needs open/close for these assertions. Native focus containment
+// and top-layer interaction are verified separately in Chrome.
+async function openComparison() {
+  const proto = HTMLDialogElement.prototype;
+  if (!proto.showModal)
+    proto.showModal = function () {
+      this.open = true;
+    };
+  if (!proto.close)
+    proto.close = function () {
+      this.open = false;
+    };
+  const user = userEvent.setup();
+  const trigger = screen.getByRole("button", { name: /Compare routes/ });
+  await user.click(trigger);
+  const dialog = screen.getByRole("dialog", { name: "Compare routes" });
+  const panel = within(dialog);
+  function values(name: string) {
+    const row = panel.getByRole("rowheader", { name }).closest("tr")!;
+    return within(row)
+      .getAllByRole("cell")
+      .map((cell) => cell.textContent);
+  }
+  return { user, trigger, panel, dialog, values };
+}
+
+it("restores comparison trigger focus after Escape and close without changing inspection", async () => {
+  render(<Results data={analysis()} />);
+  const { user, trigger, dialog, panel } = await openComparison();
+  expect(document.activeElement).toBe(
+    panel.getByRole("button", { name: "Close comparison" }),
+  );
+  await user.keyboard("{Escape}");
+  expect(dialog.isConnected).toBe(false);
+  expect(document.activeElement).toBe(trigger);
+  await user.keyboard("{Enter}");
+  await user.click(button("Close comparison"));
+  expect(document.activeElement).toBe(trigger);
+  expect(button("Select Route B").getAttribute("aria-pressed")).toBe("true");
+});
+
+it("aligns all four priority metrics to ranked columns followed by exclusions", async () => {
+  const data = analysis();
+  data.result.routes[0].duration_seconds = 1200;
+  data.result.routes[1].duration_seconds = 1380;
+  data.result.routes[2].duration_seconds = 1500;
+  render(<Results data={data} />);
+  const { panel, values } = await openComparison();
+  expect(
+    panel
+      .getAllByRole("columnheader")
+      .slice(1)
+      .map((c) => c.getAttribute("aria-label")),
+  ).toEqual(["Route B", "Route A", "Route C"]);
+  expect(
+    panel
+      .getAllByRole("rowheader")
+      .filter((header) => header.getAttribute("scope") === "row")
+      .slice(1, 5)
+      .map((c) => c.textContent),
+  ).toEqual(["Severe miles", "High miles", "Average risk", "Travel duration"]);
+  expect(values("Severe miles")).toEqual(["0 mi", "30 mi", "0 mi"]);
+  expect(values("High miles")).toEqual(["30 mi", "0 mi", "0 mi"]);
+  expect(values("Average risk")).toEqual(["3 / 4", "3 / 4", "N/A"]);
+  expect(values("Travel duration")).toEqual(["0h 25m", "0h 23m", "0h 20m"]);
+  expect(values("Route status")[2]).toMatch(/Excluded.*Fastest overall/);
+  expect(values("Route status")[2]).not.toMatch(/Rank/);
+  expect(values("Maximum risk")).toEqual(["High", "Severe", "Unknown"]);
+  expect(values("Unknown distance")[2]).toBe("30 mi");
+});
+
+it("allows inspection of an excluded alternative without changing the recommendation", async () => {
+  const showMap = vi.fn();
+  render(<Results data={analysis()} showMap={showMap} />);
+  const { user, panel, values } = await openComparison();
+  const alternative = panel.getByRole("button", { name: "Select Route C" });
+  await user.click(alternative);
+  expect(alternative.getAttribute("aria-pressed")).toBe("true");
+  expect(values("Route status")[0]).toContain("Recommended");
+  expect(values("Route status")[2]).not.toContain("Recommended");
+  expect(showMap).not.toHaveBeenCalled();
+  await user.click(panel.getByRole("button", { name: "View on map" }));
+  expect(showMap).toHaveBeenCalledOnce();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(button("Select Route C").getAttribute("aria-pressed")).toBe("true");
+});
+
+it("uses the backend decision and separate signed exposure and overall time baselines", async () => {
+  render(<Results data={analysis()} />);
+  const { user, panel } = await openComparison();
+  await user.click(
+    panel.getByText(/Why Route B is recommended.*Fewest Severe miles/),
+  );
+  expect(panel.getByText(/Compared with Route A/)).toBeTruthy();
+  expect(panel.getByText("12.5 mi fewer")).toBeTruthy();
+  expect(panel.getByText("2 mi additional")).toBeTruthy();
+  expect(panel.getByText("0.25 lower")).toBeTruthy();
+  expect(panel.getByText("0h 2m longer")).toBeTruthy();
+  expect(
+    panel.getByText(/fastest overall and excluded.*0h 5m longer/),
+  ).toBeTruthy();
+});
+
+it("keeps restrictions and unfamiliar backend text inspectable when all routes are excluded", async () => {
+  const restricted = option("X", null, "NO_TRAVEL");
+  restricted.critical_violation = true;
+  restricted.recommendation!.reasons = [
+    { code: "NO_TRAVEL", message: "Road impassable" },
+    { code: "OTHER", message: "<b>Detour</b>" },
+  ];
+  render(
+    <Results
+      data={analysis([restricted, option("Y", null, "UNKNOWN")], {
+        status: "NO_ELIGIBLE_ROUTE",
+        recommended_route_id: null,
+        ranked_route_ids: [],
+        eligible_route_count: 0,
+        excluded_route_count: 2,
+        explanation: "All excluded.",
+      })}
+    />,
+  );
+  const { values, panel } = await openComparison();
+  expect(panel.getByText(/No eligible route/)).toBeTruthy();
+  expect(panel.queryByText("Recommended")).toBeNull();
+  expect(values("Maximum risk")).toEqual(["No Travel", "Unknown"]);
+  expect(values("Route status")[0]).toMatch(
+    /Critical routing restriction.*No Travel/,
+  );
+  expect(values("Exclusion reasons")[0]).toContain(
+    "Road impassable<b>Detour</b>",
+  );
+  expect(values("Assessment")[1]).toBe("Incomplete");
+});
+
+it("distinguishes zero, missing and invalid values without inventing a second route", async () => {
+  const one = route("Z");
+  one.distance_miles = 0;
+  one.duration_seconds = Number.NaN;
+  const data = analysis([one]);
+  delete data.result.recommendation;
+  const { rerender } = render(<Results data={data} />);
+  const { panel, values } = await openComparison();
+  expect(panel.getByText(/Only one route/)).toBeTruthy();
+  expect(values("Total distance")).toEqual(["0 mi"]);
+  expect(values("Travel duration")).toEqual(["N/A"]);
+  expect(values("Maximum risk")).toEqual(["N/A"]);
+  expect(values("Risk distribution")).toEqual([
+    "Risk distribution unavailable",
+  ]);
+  rerender(<Results data={analysis([], { status: "NO_ROUTES" })} />);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.queryByRole("button", { name: /Compare routes/ })).toBeNull();
+  rerender(<Results data={analysis()} />);
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("retains the analyzed snapshot during edits and retries and replaces columns after success", async () => {
+  const data = analysis();
+  const { rerender } = render(<Results data={data} stale />);
+  const { panel, values } = await openComparison();
+  expect(panel.getByText(/Denver.*Boulder/)).toBeTruthy();
+  expect(panel.getByText(/UTC.*35,000 lb.*25 mi/)).toBeTruthy();
+  expect(panel.getByRole("status").textContent).toContain("Trip changed");
+  rerender(<Results data={data} pending />);
+  expect(panel.getByRole("status").textContent).toContain("Updating");
+  rerender(<Results data={data} failed />);
+  expect(panel.getByRole("status").textContent).toContain("failed");
+  expect(values("Route status")[0]).toContain("Recommended");
+  const next = analysis([option("R", 1, "LOW")], {
+    recommended_route_id: "R",
+    ranked_route_ids: ["R"],
+  });
+  rerender(
+    <Results
+      data={{ ...next, request: { ...next.request, load_weight_lb: 0 } }}
+    />,
+  );
+  expect(panel.getByText(/UTC.*0 lb/)).toBeTruthy();
+  expect(panel.queryByRole("button", { name: "Select Route B" })).toBeNull();
+  expect(
+    panel
+      .getByRole("button", { name: "Select Route R" })
+      .getAttribute("aria-pressed"),
+  ).toBe("true");
+  expect(panel.queryByRole("status")).toBeNull();
+});

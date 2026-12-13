@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 
 import { metric } from "../../utils/routePresentation";
 import { formatDuration } from "../../utils/formatters";
@@ -7,7 +7,11 @@ import RiskLegend from "./RiskLegend";
 import RiskBadge from "../risk/RiskBadge";
 import { CloudSun } from "lucide-react";
 
-interface Props extends ComponentProps<typeof MapView> {
+import { DEFAULT_LAYERS } from "../../constants/map.constants";
+interface Props extends Omit<
+  ComponentProps<typeof MapView>,
+  "layers" | "onLayers"
+> {
   recommendedId?: string;
   riskAnalyzed?: boolean;
   forecastPanel?: ReactNode;
@@ -19,6 +23,7 @@ export default function MapWorkspace({
   forecastPanel,
   ...props
 }: Props) {
+  const [layers, setLayers] = useState(DEFAULT_LAYERS);
   const selectedRoute = props.routes.find(
     (route) => route.id === props.selectedRouteId,
   );
@@ -31,12 +36,12 @@ export default function MapWorkspace({
     >
       <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden [container-type:size]">
         <div className="absolute inset-0">
-          <MapView {...props} />
+          <MapView {...props} layers={layers} onLayers={setLayers} />
         </div>
       </div>
       {/* The independent forecast timeline will reserve space below the map. */}
       {forecastPanel}
-      <footer className="weather-credit flex shrink-0 flex-wrap items-center justify-between gap-x-4 border-t border-border bg-surface px-3 text-xs text-secondary">
+      <footer className="relative weather-credit flex shrink-0 flex-wrap items-center justify-between gap-x-4 border-t border-border bg-surface px-3 text-xs text-secondary">
         {selectedRoute && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5">
             <div className="flex flex-wrap items-center gap-2">
@@ -70,7 +75,12 @@ export default function MapWorkspace({
           </div>
         )}
 
-        {riskAnalyzed && <RiskLegend />}
+        {riskAnalyzed && (
+          <RiskLegend
+            expanded={layers.legend}
+            onToggle={() => setLayers({ ...layers, legend: !layers.legend })}
+          />
+        )}
         <div className="ml-auto flex items-center gap-1.5">
           <CloudSun size={14} aria-hidden />
           <a
