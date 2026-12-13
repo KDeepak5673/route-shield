@@ -147,6 +147,53 @@ Segment severity is estimated from sampled checkpoint conditions and may not cap
 
 The assessment's risk rules are implemented as provided and are not independently validated commercial trucking safety standards. RouteShield is a developer assessment prototype, not a certified navigation or transportation safety system.
 
+## Route Recommendation Engine
+
+RouteShield recommends the preferred eligible truck route using lexicographic ranking based on the Spotter Full Stack Developer assessment requirements.
+
+### Ranking Priorities
+
+Routes are compared in the following order:
+
+1. Fewest Severe-risk miles.
+2. Fewest High-risk miles.
+3. Lowest distance-weighted average risk.
+4. Shortest estimated travel time.
+
+Each subsequent criterion is evaluated only when the preceding criteria are equal. A deterministic route ID tie-breaker is applied when all four metrics are identical.
+
+### Route Eligibility
+
+Routes are excluded from recommendation when they contain:
+
+- No Travel weather conditions.
+- Unknown or incomplete weather risk assessments.
+- Critical truck routing restrictions.
+- Missing or invalid recommendation metrics.
+
+Excluded routes remain visible for inspection, together with their exclusion reasons.
+
+### Recommendation Features
+
+- Automatic preferred-route selection.
+- Fastest overall and fastest eligible route identification.
+- Ranked route comparison.
+- Human-readable recommendation explanations.
+- Signed weather exposure and travel time comparisons.
+- Explicit handling when no eligible route exists.
+
+### Implementation
+
+The recommendation engine runs entirely within the Django backend and reuses the risk summaries generated during trip analysis. No additional external API requests are required.
+
+React displays recommendation results and automatically highlights the preferred route while preserving weather-based map colors.
+
+### Limitations
+
+Recommendations are based on forecast weather, estimated arrival times, sampled checkpoint conditions and the assessment's prescribed risk rules. An eligible route may still contain High or Severe weather conditions.
+
+RouteShield is an assessment prototype and does not guarantee safe travel or replace official road restrictions, weather advisories or professional trucking safety decisions.
+
 ## Development Progress
 
 - [x] Project architecture

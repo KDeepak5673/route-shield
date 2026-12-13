@@ -7,6 +7,7 @@ from rest_framework.response import Response
 
 from .exceptions import ProviderError
 from .services.checkpoints import CheckpointService
+from .services.recommendation import RecommendationService
 from .services.route_risk import RouteRiskService
 from .services.weather import WeatherService
 
@@ -187,6 +188,13 @@ def analyze_trip(request):
     )
 
     result["analysis_timestamp"] = timezone.now().isoformat()
+
+    result["recommendation"] = RecommendationService.recommend(result["routes"])
+
+    recommendation = result["recommendation"]
+
+    if recommendation["status"] != "RECOMMENDED":
+        result["warnings"].append(recommendation["explanation"])
 
     return Response(
         result,
