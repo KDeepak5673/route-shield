@@ -4,7 +4,6 @@ import {
   MapPin,
   Clock,
   Navigation,
-  Cloud,
 } from "lucide-react";
 
 import type {
@@ -21,6 +20,8 @@ interface Props {
   onClose: () => void;
 }
 
+import CheckpointWeatherDetails from "../weather/CheckpointWeatherDetails";
+
 export default function CheckpointPopup({
   checkpoint,
   routeName,
@@ -35,7 +36,7 @@ export default function CheckpointPopup({
       offset={12}
       closeOnClick={false}
       onClose={onClose}
-      maxWidth="300px"
+      maxWidth="340px"
     >
       <div className="min-w-[220px] space-y-3 p-2">
 
@@ -118,13 +119,9 @@ export default function CheckpointPopup({
 
         </div>
 
-        <div className="flex items-center gap-2 rounded-md bg-slate-100 p-2 text-xs text-slate-500">
-
-          <Cloud size={16} />
-
-          Weather not yet assessed
-
-        </div>
+        <CheckpointWeatherDetails
+          weather={checkpoint.weather}
+        />
 
       </div>
     </Popup>
