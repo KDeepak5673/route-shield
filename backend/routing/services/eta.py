@@ -1,21 +1,16 @@
 import math
-
 from bisect import bisect_right
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 
 def parse_timestamp(value):
 
-    timestamp = datetime.fromisoformat(
-        value.replace("Z", "+00:00")
-    )
+    timestamp = datetime.fromisoformat(value)
 
     if timestamp.tzinfo is None:
-        raise ValueError(
-            "Section timestamp must include a timezone."
-        )
+        raise ValueError("Section timestamp must include a timezone.")
 
-    return timestamp.astimezone(timezone.utc)
+    return timestamp.astimezone(UTC)
 
 
 def linear_profile(total_distance, duration):
@@ -35,14 +30,8 @@ def build_time_profile(
 
     total_distance = cumulative[-1]
 
-    if (
-        total_distance <= 0
-        or not math.isfinite(duration)
-        or duration < 0
-    ):
-        raise ValueError(
-            "Invalid section distance or duration."
-        )
+    if total_distance <= 0 or not math.isfinite(duration) or duration < 0:
+        raise ValueError("Invalid section distance or duration.")
 
     fallback = linear_profile(
         total_distance,
@@ -56,9 +45,7 @@ def build_time_profile(
     parsed = []
 
     try:
-
         for action in actions:
-
             offset = action["offset"]
             seconds = float(action["duration"])
 
@@ -82,7 +69,6 @@ def build_time_profile(
 
     # Reject incorrectly ordered offsets.
     for index in range(1, len(parsed)):
-
         if parsed[index][0] < parsed[index - 1][0]:
             return fallback
 
@@ -92,7 +78,6 @@ def build_time_profile(
     elapsed = 0.0
 
     for index, (offset, seconds) in enumerate(parsed):
-
         if index + 1 < len(parsed):
             next_offset = parsed[index + 1][0]
         else:
@@ -101,14 +86,11 @@ def build_time_profile(
         start_distance = cumulative[offset]
         end_distance = cumulative[next_offset]
 
-        span_distance = (
-            end_distance - start_distance
-        )
+        span_distance = end_distance - start_distance
 
         # Repeated offsets with no duration are harmless.
         # Stationary time requires a richer timeline model.
         if span_distance <= 0:
-
             if seconds > 0:
                 return fallback
 
@@ -119,20 +101,14 @@ def build_time_profile(
         profile_distances.append(end_distance)
         profile_times.append(elapsed)
 
-    if (
-        elapsed <= 0
-        or profile_distances[-1] != total_distance
-    ):
+    if elapsed <= 0 or profile_distances[-1] != total_distance:
         return fallback
 
     # Reconcile maneuver durations with the section's
     # official departure-to-arrival travel time.
     scale = duration / elapsed
 
-    profile_times = [
-        seconds * scale
-        for seconds in profile_times
-    ]
+    profile_times = [seconds * scale for seconds in profile_times]
 
     profile_times[-1] = duration
 
@@ -157,25 +133,20 @@ def estimate_elapsed_seconds(
     if target_distance >= distances[-1]:
         return times[-1]
 
-    index = bisect_right(
-        distances,
-        target_distance,
-    ) - 1
+    index = (
+        bisect_right(
+            distances,
+            target_distance,
+        )
+        - 1
+    )
 
     start_distance = distances[index]
     end_distance = distances[index + 1]
 
-    fraction = (
-        target_distance - start_distance
-    ) / (
-        end_distance - start_distance
-    )
+    fraction = (target_distance - start_distance) / (end_distance - start_distance)
 
-    return (
-        times[index]
-        + fraction
-        * (times[index + 1] - times[index])
-    )
+    return times[index] + fraction * (times[index + 1] - times[index])
 
 
 def estimate_arrival(
@@ -189,6 +160,4 @@ def estimate_arrival(
         profile,
     )
 
-    return departure + timedelta(
-        seconds=elapsed
-    )
+    return departure + timedelta(seconds=elapsed)

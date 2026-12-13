@@ -1,6 +1,7 @@
 from django.urls import path
 
 from .views import (
+    analyze_trip,
     generate_routes,
     geocode_location,
     health_check,
@@ -29,5 +30,10 @@ urlpatterns = [
         "routes/generate/",
         generate_routes,
         name="generate_routes",
+    ),
+    path(
+        "trips/analyze/",
+        analyze_trip,
+        name="analyze_trip",
     ),
 ]

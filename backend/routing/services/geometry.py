@@ -1,11 +1,11 @@
 import hashlib
 import json
-
-import flexpolyline
 import math
 from bisect import bisect_right
 
+import flexpolyline
 from pyproj import Geod
+
 
 def decode_polyline(encoded):
 
@@ -36,6 +36,7 @@ def geometry_signature(coordinates):
 
     return hashlib.sha256(serialized.encode()).hexdigest()
 
+
 GEOD = Geod(ellps="WGS84")
 
 
@@ -57,14 +58,11 @@ def geodesic_distance(start, end):
 def cumulative_distances(coordinates):
 
     if len(coordinates) < 2:
-        raise ValueError(
-            "At least two coordinates are required."
-        )
+        raise ValueError("At least two coordinates are required.")
 
     distances = [0.0]
 
     for index in range(1, len(coordinates)):
-
         distance = geodesic_distance(
             coordinates[index - 1],
             coordinates[index],
@@ -73,9 +71,7 @@ def cumulative_distances(coordinates):
         if not math.isfinite(distance) or distance < 0:
             raise ValueError("Invalid route geometry.")
 
-        distances.append(
-            distances[-1] + distance
-        )
+        distances.append(distances[-1] + distance)
 
     return distances
 
@@ -92,17 +88,18 @@ def interpolate_coordinate(
     if target_distance >= distances[-1]:
         return list(coordinates[-1])
 
-    index = bisect_right(
-        distances,
-        target_distance,
-    ) - 1
+    index = (
+        bisect_right(
+            distances,
+            target_distance,
+        )
+        - 1
+    )
 
     start = coordinates[index]
     end = coordinates[index + 1]
 
-    remaining_distance = (
-        target_distance - distances[index]
-    )
+    remaining_distance = target_distance - distances[index]
 
     lng1, lat1 = start
     lng2, lat2 = end

@@ -101,13 +101,13 @@ Weather forecasts and weather-related risk assessments are implemented in subseq
 - [x] Django REST Framework foundation
 - [x] Environment configuration
 - [x] Health-check endpoint
-- [ ] Routing API integration
-- [ ] Geocoding
-- [ ] Checkpoint generation
-- [ ] ETA-based weather integration
-- [ ] Weather risk engine
-- [ ] Route recommendation engine
-- [ ] Interactive map dashboard
+- [x] Routing API integration
+- [x] Geocoding
+- [x] Checkpoint generation
+- [x] ETA-based weather integration
+- [x] Weather risk engine
+- [x] Route recommendation engine
+- [x] Interactive map dashboard
 - [ ] Weather heatmap
 - [ ] Testing and optimization
 - [ ] Production deployment
