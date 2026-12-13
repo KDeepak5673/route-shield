@@ -1,3 +1,5 @@
+from enum import StrEnum
+
 METERS_PER_MILE = 1609.344
 
 MAX_ROUTE_OPTIONS = 3
@@ -21,3 +23,22 @@ WEATHER_REQUIRED_FIELDS = (
     "rain_in_per_hour",
     "snow_in_per_hour",
 )
+
+
+class RiskLevel(StrEnum):
+    LOW = "LOW"
+    MODERATE = "MODERATE"
+    HIGH = "HIGH"
+    SEVERE = "SEVERE"
+    NO_TRAVEL = "NO_TRAVEL"
+    UNKNOWN = "UNKNOWN"
+
+
+RISK_SCORES = {
+    RiskLevel.LOW: 0,
+    RiskLevel.MODERATE: 1,
+    RiskLevel.HIGH: 2,
+    RiskLevel.SEVERE: 3,
+    RiskLevel.NO_TRAVEL: 4,
+    RiskLevel.UNKNOWN: None,
+}

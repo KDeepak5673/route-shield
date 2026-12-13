@@ -11,6 +11,10 @@ import type {
   TruckRoute,
 } from "../../types/route.types";
 
+import {
+  RISK_CONFIG,
+} from "../../constants/risk.constants";
+
 interface Props {
   routes: TruckRoute[];
   selectedRouteId: string | null;
@@ -18,11 +22,7 @@ interface Props {
 
 export const CHECKPOINT_LAYER_ID = "route-checkpoints";
 
-const ROUTE_COLORS = [
-  "#2563eb",
-  "#0d9488",
-  "#8b5cf6",
-];
+
 
 export default function CheckpointLayer({
   routes,
@@ -33,7 +33,7 @@ export default function CheckpointLayer({
     () => ({
       type: "FeatureCollection",
 
-      features: routes.flatMap((route, routeIndex) =>
+      features: routes.flatMap((route) =>
 
         (route.checkpoints ?? [])
           .filter(
@@ -63,10 +63,13 @@ export default function CheckpointLayer({
               selected:
                 route.id === selectedRouteId,
 
+              riskLevel:
+                checkpoint.risk?.level ?? "UNKNOWN",
+
               color:
-                ROUTE_COLORS[
-                  routeIndex % ROUTE_COLORS.length
-                ],
+                RISK_CONFIG[
+                  checkpoint.risk?.level ?? "UNKNOWN"
+                ].color,
             },
           })),
       ),

@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
 import Map, {
-  Source,
-  Layer,
   NavigationControl,
   FullscreenControl,
   Marker,
@@ -25,6 +23,14 @@ import CheckpointLayer, {
 
 import CheckpointPopup from "./CheckpointPopup";
 
+import RiskRouteLayer, {
+  RISK_ROUTE_LAYER_IDS,
+} from "./RiskRouteLayer";
+
+import {
+  RISK_CONFIG,
+} from "../../constants/risk.constants";
+
 interface Props {
   routes: TruckRoute[];
   selectedRouteId: string | null;
@@ -33,11 +39,6 @@ interface Props {
   destination: Location | null;
 }
 
-const ROUTE_COLORS = [
-  "#2563eb",
-  "#0d9488",
-  "#8b5cf6",
-];
 
 export default function MapView({
   routes,
@@ -94,21 +95,35 @@ export default function MapView({
   }, [routes, mapReady]);
 
   useEffect(() => {
-  if (!mapReady) return;
+    if (!mapReady) return;
 
-  const map = mapRef.current?.getMap();
+    const map = mapRef.current?.getMap();
 
-  if (!map) return;
+    if (!map) return;
 
-  const observer = new ResizeObserver(() => {
-    map.resize();
-  });
+    const observer = new ResizeObserver(() => {
+      map.resize();
+    });
 
-  observer.observe(map.getContainer());
+    observer.observe(map.getContainer());
 
-  return () => observer.disconnect();
+    return () => observer.disconnect();
 
-}, [mapReady]);
+  }, [mapReady]);
+
+  const activeRoute = routes.find(
+    (route) => route.id === selectedRouteId,
+  );
+
+  const originCheckpoint =
+    activeRoute?.checkpoints?.find(
+      (checkpoint) => checkpoint.type === "ORIGIN",
+    );
+
+  const destinationCheckpoint =
+    activeRoute?.checkpoints?.find(
+      (checkpoint) => checkpoint.type === "DESTINATION",
+    );
 
   return (
     <Map
@@ -127,15 +142,14 @@ export default function MapView({
         height: "100%",
       }}
       onLoad={() => setMapReady(true)}
-      interactiveLayerIds={[
-        ...routes.map(
-          (route) => `route-${route.id}`,
-        ),
-
-        ...(routes.length > 0
-          ? [CHECKPOINT_LAYER_ID]
-          : []),
-      ]}
+      interactiveLayerIds={
+        routes.length > 0
+          ? [
+            ...RISK_ROUTE_LAYER_IDS,
+            CHECKPOINT_LAYER_ID,
+          ]
+          : []
+      }
       onClick={(event) => {
 
         const checkpointFeature =
@@ -190,88 +204,68 @@ export default function MapView({
 
       <FullscreenControl position="top-right" />
 
-      {routes.map((route, index) => {
-
-        const selected =
-          route.id === selectedRouteId;
-
-        const color =
-          ROUTE_COLORS[index % ROUTE_COLORS.length];
-
-        return (
-          <Source
-            key={route.id}
-            id={`source-${route.id}`}
-            type="geojson"
-            data={{
-              type: "Feature",
-              properties: {
-                routeId: route.id,
-              },
-              geometry: route.geometry,
-            }}
-          >
-
-            <Layer
-              id={`outline-${route.id}`}
-              type="line"
-              layout={{
-                "line-cap": "round",
-                "line-join": "round",
-              }}
-              paint={{
-                "line-color": "#ffffff",
-                "line-width": selected ? 9 : 6,
-                "line-opacity": 0.9,
-              }}
-            />
-
-            <Layer
-              id={`route-${route.id}`}
-              type="line"
-              layout={{
-                "line-cap": "round",
-                "line-join": "round",
-              }}
-              paint={{
-                "line-color": color,
-                "line-width": selected ? 6 : 3.5,
-                "line-opacity": selected ? 1 : 0.55,
-              }}
-            />
-
-          </Source>
-        );
-      })}
+      <RiskRouteLayer
+        routes={routes}
+        selectedRouteId={selectedRouteId}
+      />
 
       <CheckpointLayer
         routes={routes}
         selectedRouteId={selectedRouteId}
       />
 
-      {origin && (
-        <Marker
-          latitude={origin.lat}
-          longitude={origin.lng}
-          anchor="bottom"
-        >
-          <div className="rounded-full border-2 border-white bg-blue-600 px-2.5 py-1.5 font-bold text-white shadow">
-            A
-          </div>
-        </Marker>
-      )}
+      {[
+        {
+          label: "A",
+          location: origin,
+          checkpoint: originCheckpoint,
+          name: "Origin",
+        },
+        {
+          label: "B",
+          location: destination,
+          checkpoint: destinationCheckpoint,
+          name: "Destination",
+        },
+      ].map(({ label, location, checkpoint, name }) => {
+        if (!location && !checkpoint) return null;
 
-      {destination && (
-        <Marker
-          latitude={destination.lat}
-          longitude={destination.lng}
-          anchor="bottom"
-        >
-          <div className="rounded-full border-2 border-white bg-slate-900 px-2.5 py-1.5 font-bold text-white shadow">
-            B
-          </div>
-        </Marker>
-      )}
+        const lat = checkpoint?.lat ?? location!.lat;
+        const lng = checkpoint?.lng ?? location!.lng;
+
+        const level = checkpoint?.risk?.level ?? "UNKNOWN";
+
+        return (
+          <Marker
+            key={label}
+            latitude={lat}
+            longitude={lng}
+            anchor="bottom"
+          >
+            <button
+              type="button"
+              aria-label={`${name}: ${RISK_CONFIG[level].label} risk`}
+              title={`${name}: ${RISK_CONFIG[level].label}`}
+              className="rounded-full border-2 border-white px-2.5 py-1.5 font-bold text-white shadow"
+              style={{
+                backgroundColor: RISK_CONFIG[level].color,
+              }}
+              onClick={(event) => {
+                event.stopPropagation();
+
+                if (checkpoint && activeRoute) {
+                  setCheckpointSelection({
+                    routeId: activeRoute.id,
+                    checkpointId: checkpoint.id,
+                  });
+                }
+              }}
+            >
+              {label}
+            </button>
+          </Marker>
+        );
+      })}
       {selectedCheckpoint && checkpointRoute && (
         <CheckpointPopup
           checkpoint={selectedCheckpoint}

@@ -7,6 +7,7 @@ from rest_framework.response import Response
 
 from .exceptions import ProviderError
 from .services.checkpoints import CheckpointService
+from .services.route_risk import RouteRiskService
 from .services.weather import WeatherService
 
 logger = logging.getLogger(__name__)
@@ -141,7 +142,6 @@ def generate_routes(request):
 
 @api_view(["POST"])
 def analyze_trip(request):
-
     serializer = RouteRequestSerializer(data=request.data)
 
     serializer.is_valid(raise_exception=True)
@@ -152,74 +152,43 @@ def analyze_trip(request):
 
     result["warnings"].extend(weather_warnings)
 
-    result["weather_source"] = "Open-Meteo"
+    try:
+        risk_warnings = RouteRiskService.assess_routes(
+            result["routes"],
+            result["load_weight_lb"],
+        )
 
+    except (
+        ValueError,
+        KeyError,
+        TypeError,
+        IndexError,
+    ) as exc:
+        logger.warning(
+            "Unable to calculate route risk: %s",
+            exc,
+        )
+
+        raise ProviderError("Unable to calculate route risk.") from exc
+
+    result["warnings"].extend(risk_warnings)
+
+    result["weather_source"] = "Open-Meteo"
     result["weather_analyzed"] = True
 
     result["weather_complete"] = bool(result["routes"]) and all(
         route["weather_complete"] for route in result["routes"]
     )
 
+    result["risk_analyzed"] = True
+
+    result["risk_complete"] = bool(result["routes"]) and all(
+        route["risk_summary"]["assessment_complete"] for route in result["routes"]
+    )
+
     result["analysis_timestamp"] = timezone.now().isoformat()
 
     return Response(
         result,
-        status=status.HTTP_200_OK,
-    )
-
-    serializer = RouteRequestSerializer(data=request.data)
-
-    serializer.is_valid(raise_exception=True)
-
-    data = serializer.validated_data
-
-    result = DirectionsService.get_routes(
-        origin=data["origin"],
-        destination=data["destination"],
-        departure_time=data["departure_time"],
-    )
-
-    interval = data["checkpoint_interval_miles"]
-
-    for route in result["routes"]:
-        try:
-            checkpoints = CheckpointService.generate(
-                route,
-                interval,
-            )
-
-        except (
-            ValueError,
-            KeyError,
-            TypeError,
-            IndexError,
-        ) as exc:
-            logger.warning("Unable to generate route checkpoints.")
-
-            raise ProviderError(
-                "Unable to process the route geometry or travel timestamps."
-            ) from exc
-
-        route["checkpoints"] = checkpoints
-
-        route["checkpoint_count"] = len(checkpoints)
-
-        route["checkpoint_interval_miles"] = interval
-
-        methods = {checkpoint["eta_method"] for checkpoint in checkpoints}
-
-        route["eta_method"] = next(iter(methods)) if len(methods) == 1 else "mixed"
-
-    return Response(
-        {
-            "origin": data["origin"],
-            "destination": data["destination"],
-            "departure_time": data["departure_time"],
-            "load_weight_lb": data["load_weight_lb"],
-            "checkpoint_interval_miles": interval,
-            "route_count": len(result["routes"]),
-            "routes": result["routes"],
-            "warnings": result["warnings"],
-        },
         status=status.HTTP_200_OK,
     )
