@@ -5,6 +5,12 @@ import type {
   WeatherCoverage,
 } from "./weather.types";
 
+import type {
+  CheckpointRisk,
+  RiskSegment,
+  RouteRiskSummary,
+} from "./risk.types";
+
 export interface Location {
   id?: string | null;
   name: string;
@@ -63,6 +69,8 @@ export interface Checkpoint {
   eta_method: EtaMethod;
 
   weather?: CheckpointWeather;
+
+  risk?: CheckpointRisk;
 }
 
 export interface TruckRoute {
@@ -91,6 +99,9 @@ export interface TruckRoute {
   weather_complete?: boolean;
 
   weather_coverage?: WeatherCoverage;
+
+  risk_summary?: RouteRiskSummary;
+  risk_segments?: RiskSegment[];
 }
 
 export interface RouteResponse extends RouteRequest {
@@ -105,4 +116,7 @@ export interface RouteResponse extends RouteRequest {
   weather_complete?: boolean;
 
   analysis_timestamp?: string;
+
+  risk_analyzed?: boolean;
+  risk_complete?: boolean;
 }

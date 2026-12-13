@@ -21,6 +21,7 @@ interface Props {
 }
 
 import CheckpointWeatherDetails from "../weather/CheckpointWeatherDetails";
+import CheckpointRiskDetails from "../risk/CheckpointRiskDetails";
 
 export default function CheckpointPopup({
   checkpoint,
@@ -38,7 +39,7 @@ export default function CheckpointPopup({
       onClose={onClose}
       maxWidth="340px"
     >
-      <div className="min-w-[220px] space-y-3 p-2">
+      <div className="max-h-[60dvh] min-w-[240px] space-y-3 overflow-y-auto p-2">
 
         <div className="flex items-center gap-2">
 
@@ -49,7 +50,11 @@ export default function CheckpointPopup({
 
           <div>
             <h3 className="font-semibold text-slate-900">
-              Checkpoint {checkpoint.index}
+              {checkpoint.type === "ORIGIN"
+                ? "Origin"
+                : checkpoint.type === "DESTINATION"
+                  ? "Destination"
+                  : `Checkpoint ${checkpoint.index}`}
             </h3>
 
             <p className="text-xs text-slate-500">
@@ -121,6 +126,9 @@ export default function CheckpointPopup({
 
         <CheckpointWeatherDetails
           weather={checkpoint.weather}
+        />
+        <CheckpointRiskDetails
+          risk={checkpoint.risk}
         />
 
       </div>

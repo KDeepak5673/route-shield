@@ -16,6 +16,10 @@ import type {
   TruckRoute,
 } from "../types/route.types";
 
+import RiskLegend from "../components/map/RiskLegend";
+import RiskSummary from "../components/risk/RiskSummary";
+import RiskBadge from "../components/risk/RiskBadge";
+
 const EMPTY_ROUTES: TruckRoute[] = [];
 
 export default function Dashboard() {
@@ -398,6 +402,10 @@ export default function Dashboard() {
                     </div>
                   )}
 
+                  {route.risk_summary && (
+                    <RiskSummary summary={route.risk_summary} />
+                  )}
+
                   {route.critical_violation && (
                     <p className="mt-2 text-sm font-semibold text-red-700">
                       Critical routing restriction
@@ -418,7 +426,7 @@ export default function Dashboard() {
 
                     <div className="mt-3 max-h-80 overflow-auto rounded-lg border">
 
-                      <table className="w-full min-w-[580px] text-left text-xs">
+                      <table className="w-full min-w-[700px] text-left text-xs">
 
                         <thead className="sticky top-0 bg-slate-100">
 
@@ -445,6 +453,9 @@ export default function Dashboard() {
 
                             <th className="p-2">
                               Snow (in/hr)
+                            </th>
+                            <th className="p-2">
+                              Risk
                             </th>
                           </tr>
 
@@ -491,6 +502,12 @@ export default function Dashboard() {
                                 </td>
 
                                 <td className="p-2">
+                                  <RiskBadge
+                                    level={checkpoint.risk?.level ?? "UNKNOWN"}
+                                  />
+                                </td>
+
+                                <td className="p-2">
 
                                   {checkpoint.type === "ORIGIN"
                                     ? "Origin"
@@ -524,10 +541,27 @@ export default function Dashboard() {
                 </section>
               )}
 
-              <p className="text-xs text-slate-500">
-                Weather forecasts retrieved where available.
-                Risk classification is not yet implemented.
-              </p>
+              {result?.risk_analyzed && (
+                <p className="text-xs text-slate-500">
+                  Weather risk assessed using forecast conditions
+                  at each checkpoint's estimated arrival time
+                  and the selected cargo weight.
+                </p>
+              )}
+              {result?.routes.some(
+                (route) => route.risk_summary?.has_no_travel,
+              ) && (
+
+                
+                  <div
+                    role="alert"
+                    className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900"
+                  >
+                    One or more routes contain No Travel conditions.
+                    Review the route risk details before making
+                    a travel decision.
+                  </div>
+                )}
 
             </section>
           )}
@@ -543,6 +577,8 @@ export default function Dashboard() {
             origin={result?.origin ?? origin}
             destination={result?.destination ?? destination}
           />
+
+          {result?.risk_analyzed && <RiskLegend />}
 
         </section>
 
