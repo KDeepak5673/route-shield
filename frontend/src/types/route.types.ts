@@ -11,6 +11,11 @@ import type {
   RouteRiskSummary,
 } from "./risk.types";
 
+import type {
+  RouteRecommendation,
+  TripRecommendation,
+} from "./recommendation.types";
+
 export interface Location {
   id?: string | null;
   name: string;
@@ -102,6 +107,8 @@ export interface TruckRoute {
 
   risk_summary?: RouteRiskSummary;
   risk_segments?: RiskSegment[];
+
+  recommendation?: RouteRecommendation;
 }
 
 export interface RouteResponse extends RouteRequest {
@@ -119,4 +126,6 @@ export interface RouteResponse extends RouteRequest {
 
   risk_analyzed?: boolean;
   risk_complete?: boolean;
+
+  recommendation?: TripRecommendation;
 }

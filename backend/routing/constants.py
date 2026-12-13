@@ -42,3 +42,17 @@ RISK_SCORES = {
     RiskLevel.NO_TRAVEL: 4,
     RiskLevel.UNKNOWN: None,
 }
+
+RECOMMENDATION_CRITERIA = (
+    "severe_miles",
+    "high_miles",
+    "average_risk",
+    "duration_seconds",
+)
+
+RECOMMENDATION_CRITERION_LABELS = {
+    "severe_miles": "Fewest Severe miles",
+    "high_miles": "Fewest High miles",
+    "average_risk": "Lowest average risk",
+    "duration_seconds": "Shortest travel time",
+}

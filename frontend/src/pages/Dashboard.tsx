@@ -20,6 +20,10 @@ import RiskLegend from "../components/map/RiskLegend";
 import RiskSummary from "../components/risk/RiskSummary";
 import RiskBadge from "../components/risk/RiskBadge";
 
+import RecommendationPanel from "../components/recommendation/RecommendationPanel";
+import RouteComparison from "../components/recommendation/RouteComparison";
+import RouteRecommendationStatus from "../components/recommendation/RouteRecommendationStatus";
+
 const EMPTY_ROUTES: TruckRoute[] = [];
 
 export default function Dashboard() {
@@ -55,8 +59,18 @@ export default function Dashboard() {
 
     onSuccess: (response) => {
       setResult(response);
+
+      const recommendedId =
+        response.recommendation?.recommended_route_id;
+
+      const recommendedRoute = response.routes.find(
+        (route) => route.id === recommendedId
+      );
+
       setSelectedRouteId(
-        response.routes[0]?.id ?? null,
+        recommendedRoute?.id
+        ?? response.routes[0]?.id
+        ?? null
       );
     },
   });
@@ -272,6 +286,31 @@ export default function Dashboard() {
           {result && (
             <section className="space-y-3 border-t pt-4">
 
+              {result.recommendation && (
+                <RecommendationPanel
+                  recommendation={result.recommendation}
+                  routes={result.routes}
+                  onRouteSelect={setSelectedRouteId}
+                />
+              )}
+
+              {result.recommendation && (
+                <details className="rounded-lg border border-slate-200 p-3">
+                  <summary className="cursor-pointer font-semibold text-slate-800">
+                    Compare all routes
+                  </summary>
+
+                  <div className="mt-3">
+                    <RouteComparison
+                      routes={result.routes}
+                      recommendation={result.recommendation}
+                      selectedRouteId={selectedRouteId}
+                      onRouteSelect={setSelectedRouteId}
+                    />
+                  </div>
+                </details>
+              )}
+
               <h2 className="font-semibold">
                 {result.route_count} available routes
               </h2>
@@ -295,9 +334,11 @@ export default function Dashboard() {
                   onClick={() =>
                     setSelectedRouteId(route.id)
                   }
-                  className={`w-full rounded-lg border p-4 text-left ${selectedRouteId === route.id
-                    ? "border-teal-600 bg-teal-50"
-                    : "border-slate-200"
+                  className={`w-full rounded-xl border p-4 text-left transition-colors ${selectedRouteId === route.id
+                    ? "border-teal-600 bg-teal-50 ring-1 ring-teal-500"
+                    : route.recommendation?.is_recommended
+                      ? "border-teal-300 bg-white"
+                      : "border-slate-200 bg-white"
                     }`}
                 >
 
@@ -308,6 +349,9 @@ export default function Dashboard() {
                   <p className="text-sm text-slate-500">
                     {route.description}
                   </p>
+                  <RouteRecommendationStatus
+                    recommendation={route.recommendation}
+                  />
 
                   <p className="mt-2 text-sm">
                     {route.distance_miles.toLocaleString()} mi
@@ -552,7 +596,7 @@ export default function Dashboard() {
                 (route) => route.risk_summary?.has_no_travel,
               ) && (
 
-                
+
                   <div
                     role="alert"
                     className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900"
@@ -579,6 +623,41 @@ export default function Dashboard() {
           />
 
           {result?.risk_analyzed && <RiskLegend />}
+
+          {selectedRoute && (
+            <div className="pointer-events-none absolute bottom-10 left-1/2 z-10 max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 shadow-md">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-semibold text-slate-900">
+                  {selectedRoute.name}
+                </span>
+
+                {selectedRoute.recommendation?.is_recommended && (
+                  <span className="rounded-md bg-teal-100 px-2 py-1 text-xs font-semibold text-teal-800">
+                    Recommended
+                  </span>
+                )}
+
+                {selectedRoute.recommendation &&
+                  !selectedRoute.recommendation.eligible && (
+                    <span className="rounded-md bg-red-100 px-2 py-1 text-xs font-semibold text-red-900">
+                      Excluded
+                    </span>
+                  )}
+
+                {selectedRoute.risk_summary && (
+                  <RiskBadge
+                    level={selectedRoute.risk_summary.max_risk}
+                  />
+                )}
+              </div>
+
+              <p className="mt-1 text-xs text-slate-500">
+                {selectedRoute.distance_miles.toLocaleString()} mi
+                {" · "}
+                {formatDuration(selectedRoute.duration_seconds)}
+              </p>
+            </div>
+          )}
 
         </section>
 
