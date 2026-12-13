@@ -1,69 +1,62 @@
-import {
-  RISK_CONFIG,
-  RISK_LEVELS,
-} from "../../constants/risk.constants";
-
-import type {
-  RouteRiskSummary,
-} from "../../types/risk.types";
-
-interface Props {
-  summary: RouteRiskSummary;
-}
+import { RISK_CONFIG, RISK_LEVELS } from "../../constants/risk.constants";
+import type { RouteRiskSummary } from "../../types/risk.types";
+import { metric } from "../../utils/routePresentation";
 
 export default function RiskDistributionBar({
   summary,
-}: Props) {
+}: {
+  summary?: RouteRiskSummary;
+}) {
+  const distribution = summary?.risk_distribution;
+  if (
+    !distribution ||
+    !RISK_LEVELS.every(
+      (level) =>
+        Number.isFinite(distribution[level]) &&
+        distribution[level] >= 0 &&
+        distribution[level] <= 100,
+    ) ||
+    Math.abs(
+      RISK_LEVELS.reduce((sum, level) => sum + distribution[level], 0) - 100,
+    ) > 0.01
+  ) {
+    return (
+      <p className="text-xs text-secondary">Risk distribution unavailable</p>
+    );
+  }
+  const segments = RISK_LEVELS.map((level) => ({
+    level,
+    percent: distribution[level],
+    description:
+      RISK_CONFIG[level].label +
+      " " +
+      metric(distribution[level], "%") +
+      " (" +
+      metric(summary.distance_miles_by_risk?.[level], " mi") +
+      ")",
+  }));
   return (
-    <div className="space-y-2">
-      <div
-        className="flex h-2.5 w-full overflow-hidden rounded-full bg-slate-200"
-        aria-label="Route distance by weather risk"
-      >
-        {RISK_LEVELS.map((level) => {
-          const percentage =
-            summary.risk_distribution[level];
-
-          if (percentage <= 0) return null;
-
-          return (
-            <div
-              key={level}
-              className="h-full"
-              style={{
-                width: `${percentage}%`,
-                backgroundColor: RISK_CONFIG[level].color,
-              }}
-              title={`${RISK_CONFIG[level].label}: ${percentage.toFixed(1)}%`}
-            />
-          );
-        })}
-      </div>
-
-      <div className="grid grid-cols-2 gap-x-3 gap-y-1">
-        {RISK_LEVELS.map((level) => (
-          <div
-            key={level}
-            className="flex items-center gap-1.5 text-xs"
-          >
+    <div
+      role="img"
+      className="flex h-1.5 overflow-hidden rounded-full bg-slate-200"
+      aria-label={
+        "Distance by weather risk. " +
+        segments.map((segment) => segment.description).join(", ")
+      }
+    >
+      {segments.map(
+        ({ level, percent, description }) =>
+          percent > 0 && (
             <span
-              className="h-2 w-2 shrink-0 rounded-sm"
+              key={level}
+              title={description}
               style={{
+                width: percent + "%",
                 backgroundColor: RISK_CONFIG[level].color,
               }}
             />
-
-            <span className="text-slate-600">
-              {RISK_CONFIG[level].label}
-            </span>
-
-            <span className="ml-auto font-medium">
-              {summary.distance_miles_by_risk[level].toFixed(1)} mi
-            </span>
-          </div>
-        ))}
-      </div>
+          ),
+      )}
     </div>
   );
 }
-

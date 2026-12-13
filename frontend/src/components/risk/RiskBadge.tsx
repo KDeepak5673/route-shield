@@ -2,10 +2,11 @@ import type { RiskLevel } from "../../types/risk.types";
 import { RISK_CONFIG } from "../../constants/risk.constants";
 
 interface Props {
-  level: RiskLevel;
+  level: RiskLevel | null | undefined;
 }
 
 export default function RiskBadge({ level }: Props) {
+  if (level == null) return <span>N/A</span>;
   const config = RISK_CONFIG[level];
 
   return (

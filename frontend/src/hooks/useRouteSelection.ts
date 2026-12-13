@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { SuccessfulAnalysis } from "./useTripAnalysis";
 
+import { recommendedRoute } from "../utils/routePresentation";
 interface Selection {
   request: SuccessfulAnalysis["request"];
   routeId: string;
@@ -12,11 +13,11 @@ export function useRouteSelection(analysis: SuccessfulAnalysis | null) {
   const result = analysis?.result;
   // Each successful submission has a fresh snapshot, even when IDs repeat.
   const current = selection?.request === analysis?.request ? selection : null;
+  const preferred =
+    result && recommendedRoute(result.routes, result.recommendation);
   const selectedRoute =
     result?.routes.find((route) => route.id === current?.routeId) ??
-    result?.routes.find(
-      (route) => route.id === result.recommendation?.recommended_route_id,
-    ) ??
+    preferred ??
     result?.routes[0];
   const selectedCheckpoint = selectedRoute?.checkpoints.find(
     (point) => point.id === current?.checkpointId,
@@ -54,6 +55,7 @@ export function useRouteSelection(analysis: SuccessfulAnalysis | null) {
 
   return {
     selectedRoute,
+    recommendedId: preferred?.id,
     selectedRouteId: selectedRoute?.id ?? null,
     selectedCheckpoint,
     selectRoute,

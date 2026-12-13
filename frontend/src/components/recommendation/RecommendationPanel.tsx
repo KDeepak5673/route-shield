@@ -1,212 +1,93 @@
-import {
-  ShieldCheck,
-  AlertTriangle,
-  Clock,
-} from "lucide-react";
-
+import { ArrowRight, Compass, TriangleAlert } from "lucide-react";
 import type {
+  DecidingCriterion,
   TripRecommendation,
 } from "../../types/recommendation.types";
-
-import type {
-  TruckRoute,
-} from "../../types/route.types";
-
+import type { TruckRoute } from "../../types/route.types";
+import { formatDuration } from "../../utils/formatters";
+import { metric, recommendedRoute } from "../../utils/routePresentation";
 import RiskBadge from "../risk/RiskBadge";
+import RecommendationTradeoffs from "./RecommendationTradeoffs";
 
-import {
-  formatDuration,
-} from "../../utils/formatters";
-
+const criteria: Record<DecidingCriterion, string> = {
+  severe_miles: "Fewest Severe miles",
+  high_miles: "Fewest High miles",
+  average_risk: "Lowest average risk",
+  duration_seconds: "Shortest travel time",
+  only_eligible_route: "Only eligible route",
+  tie_breaker: "Equal ranking metrics",
+};
 interface Props {
-  recommendation: TripRecommendation;
+  recommendation?: TripRecommendation;
   routes: TruckRoute[];
   onRouteSelect: (id: string) => void;
 }
-
-function formatMileageChange(value: number | null) {
-  if (value === null) return "N/A";
-
-  if (Math.abs(value) < 0.000001) {
-    return "No change";
-  }
-
-  return `${Math.abs(value).toFixed(1)} mi ${
-    value > 0 ? "fewer" : "more"
-  }`;
-}
-
 export default function RecommendationPanel({
   recommendation,
   routes,
   onRouteSelect,
 }: Props) {
-  const recommended = routes.find(
-    (route) =>
-      route.id === recommendation.recommended_route_id,
-  );
-
-  const fastestEligible = routes.find(
-    (route) =>
-      route.id === recommendation.fastest_eligible_route_id,
-  );
-
-  const fastestOverall = routes.find(
-    (route) =>
-      route.id === recommendation.fastest_route_id,
-  );
-
-  if (
-    recommendation.status !== "RECOMMENDED" ||
-    !recommended
-  ) {
+  const preferred = recommendedRoute(routes, recommendation);
+  if (!preferred || !recommendation) {
+    const none = recommendation?.status === "NO_ELIGIBLE_ROUTE";
     return (
-      <section
-        role="alert"
-        className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-4"
-      >
-        <div className="flex items-center gap-2">
-          <AlertTriangle
-            size={20}
-            className="shrink-0 text-amber-700"
-          />
-
-          <h2 className="font-semibold text-amber-950">
-            {recommendation.status === "NO_ROUTES"
-              ? "No routes available"
-              : "No eligible route"}
-          </h2>
-        </div>
-
-        <p className="text-sm text-amber-900">
-          {recommendation.explanation}
-        </p>
-
-        <p className="text-xs text-amber-800">
-          Review the available route warnings or try
-          a different departure time.
-        </p>
+      <section className="space-y-1 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
+        <h2 className="flex items-center gap-2 font-semibold">
+          <TriangleAlert size={16} aria-hidden />
+          {none ? "No eligible route" : "Recommendation unavailable"}
+        </h2>
+        {recommendation?.explanation && <p>{recommendation.explanation}</p>}
+        <p>Inspect the routes below or change your trip and analyze again.</p>
       </section>
     );
   }
-
-  const extraTime =
-    recommendation.extra_duration_seconds;
-
+  const criterion = recommendation.deciding_criterion;
   return (
-    <section className="space-y-4 rounded-xl border border-teal-200 bg-teal-50 p-4">
-      <div className="flex items-start gap-3">
-        <ShieldCheck
-          size={26}
-          className="shrink-0 text-teal-700"
-        />
-
+    <section className="space-y-2 rounded-xl border border-border bg-app-background p-3 text-sm text-brand-primary">
+      <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-secondary">
+        <Compass size={15} aria-hidden />
+        Recommended route
+      </p>
+      <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-teal-700">
-            Recommended route
-          </p>
-
-          <h2 className="text-xl font-bold text-slate-900">
-            {recommended.name}
-          </h2>
-
-          <p className="text-xs text-slate-600">
-            {recommended.description}
-          </p>
-        </div>
-      </div>
-
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-sm text-slate-700">
-          {recommended.distance_miles.toLocaleString()} mi
-          {" · "}
-          {formatDuration(
-            recommended.duration_seconds
-          )}
-        </span>
-
-        {recommended.risk_summary && (
-          <RiskBadge
-            level={recommended.risk_summary.max_risk}
-          />
-        )}
-      </div>
-
-      <p className="rounded-lg bg-white p-3 text-sm text-slate-700">
-        {recommendation.explanation}
-      </p>
-
-      {fastestEligible && (
-        <div className="space-y-2">
-          <h3 className="text-xs font-semibold text-slate-600">
-            Compared with fastest eligible route
-          </h3>
-
-          <div className="grid grid-cols-2 gap-2">
-            <div className="rounded-lg bg-white p-2">
-              <p className="text-xs text-slate-500">
-                Severe exposure
-              </p>
-
-              <p className="text-sm font-semibold">
-                {formatMileageChange(
-                  recommendation.severe_miles_saved
-                )}
-              </p>
-            </div>
-
-            <div className="rounded-lg bg-white p-2">
-              <p className="text-xs text-slate-500">
-                High exposure
-              </p>
-
-              <p className="text-sm font-semibold">
-                {formatMileageChange(
-                  recommendation.high_miles_saved
-                )}
-              </p>
-            </div>
-          </div>
-
-          {extraTime !== null && (
-            <div className="flex items-center gap-2 text-sm text-slate-700">
-              <Clock size={16} />
-
-              {extraTime === 0
-                ? "No additional travel time"
-                : `${formatDuration(extraTime)} additional travel time`}
-            </div>
+          <h2 className="text-lg font-bold leading-tight">{preferred.name}</h2>
+          {preferred.description && (
+            <p className="text-xs text-secondary">{preferred.description}</p>
           )}
         </div>
-      )}
-
-      {fastestOverall &&
-        !fastestOverall.recommendation?.eligible && (
-          <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-900">
-            {fastestOverall.name} is fastest overall
-            but is excluded from recommendation.
-          </p>
-      )}
-
-      <p className="text-xs text-slate-600">
-        {recommendation.eligible_route_count}
-        {" eligible · "}
-        {recommendation.excluded_route_count}
-        {" excluded"}
+        <div className="shrink-0 text-right">
+          <span className="mb-1 block text-xs text-secondary">Max risk</span>
+          <RiskBadge level={preferred.risk_summary?.max_risk} />
+        </div>
+      </div>
+      <p className="font-semibold">
+        {formatDuration(preferred.duration_seconds)} &middot;{" "}
+        {metric(preferred.distance_miles, " mi")}
       </p>
-
+      <div className="space-y-1 border-t border-border pt-2 text-xs leading-relaxed">
+        <p className="font-semibold">
+          {criterion
+            ? (criteria[criterion] ?? "Criterion unavailable")
+            : "Criterion unavailable"}
+        </p>
+        <p className="text-secondary">
+          {recommendation.explanation || "Explanation unavailable."}
+        </p>
+      </div>
+      <RecommendationTradeoffs
+        recommendation={recommendation}
+        routes={routes}
+      />
       <button
         type="button"
-        onClick={() => onRouteSelect(recommended.id)}
-        className="w-full rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-800"
+        onClick={() => onRouteSelect(preferred.id)}
+        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-brand-primary px-3 font-semibold text-white hover:bg-slate-700"
       >
-        View recommended route
+        View recommended route <ArrowRight size={16} aria-hidden />
       </button>
-
-      <p className="text-xs text-slate-500">
-        Recommendation is based on forecast conditions
-        and the assessment rules, not a guarantee of
-        safe travel.
+      <p className="text-xs text-secondary">
+        Recommendation is based on forecast conditions and the assessment rules,
+        not a guarantee of safe travel.
       </p>
     </section>
   );

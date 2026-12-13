@@ -151,7 +151,7 @@ it("preserves selection, recommendation, checkpoints and stale results without r
   await user.click(button(/Analyze routes/));
   await screen.findByText("2 available routes");
   expect(canvas.dataset.route).toBe("B");
-  await user.click(button(/^Route A .*Arrival/));
+  await user.click(button(/^Select Route A$/));
   await user.click(screen.getByText(/Checkpoint details/));
   await user.click(button(/Inspect CP 1/));
   await user.click(screen.getByRole("radio", { name: "50 mi" }));

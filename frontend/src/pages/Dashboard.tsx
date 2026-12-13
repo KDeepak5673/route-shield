@@ -39,9 +39,22 @@ export default function Dashboard() {
           failed={!!error}
           isStale={isStale}
         >
-          {result && (
+          {analysis && (
             <RouteResults
-              result={result}
+              analysis={analysis}
+              isStale={isStale}
+              isPending={isPending}
+              failed={!!error}
+              editTrip={() => {
+                setPlannerExpanded(true);
+                requestAnimationFrame(() =>
+                  document
+                    .querySelector<HTMLInputElement>(
+                      '#trip-form [role="combobox"]',
+                    )
+                    ?.focus(),
+                );
+              }}
               selection={selection}
               showMap={showMap}
             />
@@ -51,6 +64,7 @@ export default function Dashboard() {
     >
       <MapWorkspace
         riskAnalyzed={result?.risk_analyzed}
+        recommendedId={selection.recommendedId}
         routes={result?.routes ?? EMPTY_ROUTES}
         selectedRouteId={selectedRouteId}
         onRouteSelect={selectRoute}

@@ -1,64 +1,40 @@
-import {
-  ShieldCheck,
-  Zap,
-  AlertTriangle,
-} from "lucide-react";
-
-import type {
-  RouteRecommendation,
-} from "../../types/recommendation.types";
+import type { TruckRoute } from "../../types/route.types";
+import type { TripRecommendation } from "../../types/recommendation.types";
 
 interface Props {
-  recommendation?: RouteRecommendation;
+  route: TruckRoute;
+  trip?: TripRecommendation;
+  recommended: boolean;
 }
-
 export default function RouteRecommendationStatus({
-  recommendation,
+  route,
+  trip,
+  recommended,
 }: Props) {
-  if (!recommendation) return null;
-
+  const meta = route.recommendation;
+  const fastest =
+    trip?.fastest_route_id === route.id || (!trip && meta?.is_fastest);
+  const eligibleFastest =
+    trip?.fastest_eligible_route_id === route.id ||
+    (!trip && meta?.is_fastest_eligible);
   return (
-    <div className="mt-3 space-y-2">
-      <div className="flex flex-wrap gap-1.5">
-        {recommendation.rank !== null && (
-          <span className="rounded-md bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700">
-            Rank #{recommendation.rank}
-          </span>
-        )}
-
-        {recommendation.is_recommended && (
-          <span className="inline-flex items-center gap-1 rounded-md bg-teal-100 px-2 py-1 text-xs font-semibold text-teal-800">
-            <ShieldCheck size={13} />
-            Recommended
-          </span>
-        )}
-
-        {recommendation.is_fastest && (
-          <span className="inline-flex items-center gap-1 rounded-md bg-blue-100 px-2 py-1 text-xs font-medium text-blue-800">
-            <Zap size={13} />
-            Fastest overall
-          </span>
-        )}
-
-        {recommendation.is_fastest_eligible &&
-          !recommendation.is_fastest && (
-            <span className="rounded-md bg-blue-100 px-2 py-1 text-xs font-medium text-blue-800">
-              Fastest eligible
-            </span>
-          )}
-
-        {!recommendation.eligible && (
-          <span className="inline-flex items-center gap-1 rounded-md bg-red-100 px-2 py-1 text-xs font-semibold text-red-900">
-            <AlertTriangle size={13} />
-            Excluded
-          </span>
-        )}
-      </div>
-
-      {recommendation.explanation && (
-        <p className="text-xs leading-relaxed text-slate-600">
-          {recommendation.explanation}
-        </p>
+    <div className="flex flex-wrap items-center gap-1 text-xs font-medium [&>span]:rounded [&>span]:px-1.5 [&>span]:py-0.5">
+      {recommended && (
+        <span className="bg-brand-primary text-white">Recommended</span>
+      )}
+      {meta?.eligible === false ? (
+        <span className="bg-red-100 text-red-950">Excluded</span>
+      ) : (
+        <span className="bg-slate-100 text-secondary">
+          {meta?.eligible ? "Eligible" : "Eligibility N/A"}
+        </span>
+      )}
+      {fastest ? (
+        <span className="bg-blue-50 text-blue-900">Fastest overall</span>
+      ) : (
+        eligibleFastest && (
+          <span className="bg-blue-50 text-blue-900">Fastest eligible</span>
+        )
       )}
     </div>
   );

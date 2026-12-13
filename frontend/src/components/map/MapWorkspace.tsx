@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 
+import { metric } from "../../utils/routePresentation";
 import { formatDuration } from "../../utils/formatters";
 import MapView from "./MapView";
 import RiskLegend from "./RiskLegend";
@@ -7,11 +8,13 @@ import RiskBadge from "../risk/RiskBadge";
 import { CloudSun } from "lucide-react";
 
 interface Props extends ComponentProps<typeof MapView> {
+  recommendedId?: string;
   riskAnalyzed?: boolean;
   forecastPanel?: ReactNode;
 }
 
 export default function MapWorkspace({
+  recommendedId,
   riskAnalyzed,
   forecastPanel,
   ...props
@@ -41,8 +44,8 @@ export default function MapWorkspace({
                 {selectedRoute.name}
               </span>
 
-              {selectedRoute.recommendation?.is_recommended && (
-                <span className="rounded-md bg-teal-100 px-2 py-1 text-xs font-semibold text-teal-800">
+              {selectedRoute.id === recommendedId && (
+                <span className="rounded-md bg-brand-primary px-2 py-1 text-xs font-semibold text-white">
                   Recommended
                 </span>
               )}
@@ -60,7 +63,7 @@ export default function MapWorkspace({
             </div>
 
             <p className="text-xs text-secondary">
-              {selectedRoute.distance_miles.toLocaleString()} mi
+              {metric(selectedRoute.distance_miles, " mi")}
               {" \u00b7 "}
               {formatDuration(selectedRoute.duration_seconds)}
             </p>
