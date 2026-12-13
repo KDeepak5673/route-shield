@@ -2,11 +2,22 @@ import logging
 
 from django.utils import timezone
 from rest_framework import status
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, parser_classes, throttle_classes
+from rest_framework.parsers import JSONParser
 from rest_framework.response import Response
+from rest_framework.throttling import SimpleRateThrottle
 
 from .exceptions import ProviderError
+from .serializers import (
+    CorridorRequestSerializer,
+    LocationSearchSerializer,
+    RouteRequestSerializer,
+)
 from .services.checkpoints import CheckpointService
+from .services.corridor import sample_corridor
+from .services.corridor_forecast import corridor_forecast
+from .services.directions import DirectionsService
+from .services.geocoding import GeocodingService
 from .services.recommendation import RecommendationService
 from .services.route_risk import RouteRiskService
 from .services.weather import WeatherService
@@ -26,16 +37,6 @@ def health_check(request):
         },
         status=status.HTTP_200_OK,
     )
-
-
-from rest_framework.decorators import api_view
-
-from .serializers import (
-    LocationSearchSerializer,
-    RouteRequestSerializer,
-)
-from .services.directions import DirectionsService
-from .services.geocoding import GeocodingService
 
 
 @api_view(["GET"])
@@ -196,7 +197,52 @@ def analyze_trip(request):
     if recommendation["status"] != "RECOMMENDED":
         result["warnings"].append(recommendation["explanation"])
 
+    # This optional map feature must never invalidate an assessed trip.
+    try:
+        result["forecast_corridor"] = sample_corridor(result["routes"])
+    except Exception:
+        logger.exception("Unable to sample forecast corridor.")
+        result["forecast_corridor"] = {
+            "status": "UNAVAILABLE",
+            "sample_count": 0,
+            "points": [],
+        }
+        result["warnings"].append("Forecast corridor is unavailable.")
+
     return Response(
         result,
         status=status.HTTP_200_OK,
+    )
+
+
+class CorridorThrottle(SimpleRateThrottle):
+    scope = "corridor"
+    rate = "10/min"
+
+    def get_cache_key(self, request, view):
+        return self.cache_format % {
+            "scope": self.scope,
+            "ident": request.META.get("REMOTE_ADDR", "unknown"),
+        }
+
+
+@api_view(["POST"])
+@parser_classes([JSONParser])
+@throttle_classes([CorridorThrottle])
+def forecast_corridor(request):
+    requested_at = timezone.now()
+    if int(request.META.get("CONTENT_LENGTH") or 0) > 128 * 1024:
+        return Response(
+            {"detail": "Corridor request exceeds 128 KiB."},
+            status=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+        )
+    if request.query_params:
+        return Response(
+            {"detail": "Query parameters are not supported."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    serializer = CorridorRequestSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    return Response(
+        corridor_forecast(serializer.validated_data["points"], requested_at)
     )

@@ -4,7 +4,8 @@ import re
 from django.utils import timezone
 from rest_framework import serializers
 
-from .constants import CHECKPOINT_INTERVALS
+from .constants import CHECKPOINT_INTERVALS, CORRIDOR_MAX_SAMPLES, MAX_ROUTE_OPTIONS
+from .services.corridor import coordinate_key
 
 
 class LocationSearchSerializer(serializers.Serializer):
@@ -101,3 +102,59 @@ class RouteRequestSerializer(serializers.Serializer):
             )
 
         return attrs
+
+
+class CorridorPointSerializer(serializers.Serializer):
+    id = serializers.RegexField(
+        r"\A[A-Za-z0-9_-][A-Za-z0-9_.-]{0,63}\Z", trim_whitespace=False
+    )
+    lat = serializers.FloatField()
+    lng = serializers.FloatField()
+    # Accept the analysis descriptor directly. Membership is never trusted or used.
+    route_ids = serializers.ListField(
+        child=serializers.CharField(max_length=128),
+        max_length=MAX_ROUTE_OPTIONS,
+        required=False,
+    )
+
+    def to_internal_value(self, data):
+        if not isinstance(data, dict) or data.keys() - self.fields.keys():
+            raise serializers.ValidationError(
+                "Expected a corridor point with supported fields."
+            )
+        route_ids = data.get("route_ids", [])
+        if (
+            not isinstance(route_ids, list)
+            or len(route_ids) > MAX_ROUTE_OPTIONS
+            or not all(isinstance(i, str) for i in route_ids)
+        ):
+            raise serializers.ValidationError("Invalid route membership.")
+        if not isinstance(data.get("id"), str):
+            raise serializers.ValidationError("Expected a string point ID.")
+        try:
+            coordinate_key(data.get("lng"), data.get("lat"))
+        except ValueError as exc:
+            raise serializers.ValidationError(
+                "Invalid geographic coordinates."
+            ) from exc
+        return super().to_internal_value(data)
+
+
+class CorridorRequestSerializer(serializers.Serializer):
+    points = CorridorPointSerializer(
+        many=True, allow_empty=False, max_length=CORRIDOR_MAX_SAMPLES
+    )
+
+    def to_internal_value(self, data):
+        if not isinstance(data, dict) or set(data) != {"points"}:
+            raise serializers.ValidationError(
+                {"points": "Supply only the points collection."}
+            )
+        return super().to_internal_value(data)
+
+    def validate_points(self, points):
+        ids = {point["id"] for point in points}
+        keys = {coordinate_key(p["lng"], p["lat"]) for p in points}
+        if len(ids) != len(points) or len(keys) != len(points):
+            raise serializers.ValidationError("Point IDs and locations must be unique.")
+        return points
