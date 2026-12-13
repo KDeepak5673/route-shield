@@ -2,6 +2,7 @@ export function formatDuration(
   seconds: number,
 ): string {
 
+  if (!Number.isFinite(seconds)) return "N/A";
   const totalMinutes = Math.round(seconds / 60);
 
   const hours = Math.floor(totalMinutes / 60);
@@ -12,9 +13,10 @@ export function formatDuration(
 }
 
 export function formatDateTime(
-  timestamp: string,
+  timestamp?: string | null,
 ): string {
 
+  if (!timestamp || !Number.isFinite(Date.parse(timestamp))) return "N/A";
   return new Date(timestamp).toLocaleString(
     "en-US",
     {

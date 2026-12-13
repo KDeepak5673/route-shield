@@ -1,20 +1,33 @@
-import {
-  RISK_CONFIG,
-  RISK_LEVELS,
-} from "../../constants/risk.constants";
+import { RISK_CONFIG, RISK_LEVELS } from "../../constants/risk.constants";
 
-export default function RiskLegend() {
+export default function RiskLegend({
+  expanded,
+  onToggle,
+}: {
+  expanded: boolean;
+  onToggle: () => void;
+}) {
   return (
-    <div className="pointer-events-none absolute left-3 top-3 z-10 rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
-      <h3 className="mb-2 text-xs font-semibold text-slate-800">
-        Weather Risk
-      </h3>
+    <div className="flex flex-wrap items-center gap-x-3 py-1">
+      <button
+        type="button"
+        aria-expanded={expanded}
+        aria-controls="risk-key"
+        className="min-h-9 font-semibold text-brand-hover underline underline-offset-2"
+        onClick={onToggle}
+      >
+        {expanded ? "Hide legend" : "Show legend"}
+      </button>
 
-      <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+      <div
+        id="risk-key"
+        hidden={!expanded}
+        className="grid grid-cols-3 gap-x-3 gap-y-1 sm:flex sm:flex-wrap"
+      >
         {RISK_LEVELS.map((level) => (
           <div
             key={level}
-            className="flex items-center gap-2 text-xs text-slate-600"
+            className="flex items-center gap-1 text-xs text-slate-600"
           >
             <span
               className="h-2.5 w-2.5 rounded-sm"

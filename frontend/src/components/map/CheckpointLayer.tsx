@@ -1,121 +1,47 @@
-import { useMemo } from "react";
-
+import { memo, useMemo } from "react";
 import { Source, Layer } from "react-map-gl/maplibre";
-
-import type {
-  FeatureCollection,
-  Point,
-} from "geojson";
-
-import type {
-  TruckRoute,
-} from "../../types/route.types";
-
-import {
-  RISK_CONFIG,
-} from "../../constants/risk.constants";
+import type { ExpressionSpecification } from "maplibre-gl";
+import type { TruckRoute } from "../../types/route.types";
+import { checkpointFeatures } from "../../utils/mapGeometry";
+import { CHECKPOINT_LAYER_ID } from "../../constants/map.constants";
 
 interface Props {
   routes: TruckRoute[];
   selectedRouteId: string | null;
+  alternatives: boolean;
+  visible: boolean;
 }
-
-export const CHECKPOINT_LAYER_ID = "route-checkpoints";
-
-
-
-export default function CheckpointLayer({
+export default memo(function CheckpointLayer({
   routes,
   selectedRouteId,
+  alternatives,
+  visible,
 }: Props) {
-
-  const data = useMemo<FeatureCollection<Point>>(
-    () => ({
-      type: "FeatureCollection",
-
-      features: routes.flatMap((route) =>
-
-        (route.checkpoints ?? [])
-          .filter(
-            (checkpoint) =>
-              checkpoint.type === "CHECKPOINT",
-          )
-          .map((checkpoint) => ({
-            type: "Feature" as const,
-
-            id: checkpoint.id,
-
-            geometry: {
-              type: "Point" as const,
-              coordinates: [
-                checkpoint.lng,
-                checkpoint.lat,
-              ],
-            },
-
-            properties: {
-              checkpointId: checkpoint.id,
-              routeId: route.id,
-
-              distanceMiles:
-                checkpoint.distance_miles,
-
-              selected:
-                route.id === selectedRouteId,
-
-              riskLevel:
-                checkpoint.risk?.level ?? "UNKNOWN",
-
-              color:
-                RISK_CONFIG[
-                  checkpoint.risk?.level ?? "UNKNOWN"
-                ].color,
-            },
-          })),
-      ),
-    }),
-
-    [routes, selectedRouteId],
-  );
-
-  if (routes.length === 0) {
-    return null;
-  }
-
+  const data = useMemo(() => checkpointFeatures(routes), [routes]);
+  const selected: ExpressionSpecification = [
+    "==",
+    ["get", "routeId"],
+    selectedRouteId ?? "",
+  ];
+  if (!routes.length) return null;
   return (
-    <Source
-      id="checkpoint-source"
-      type="geojson"
-      data={data}
-    >
+    <Source id="checkpoint-source" type="geojson" data={data}>
       <Layer
         id={CHECKPOINT_LAYER_ID}
         type="circle"
+        filter={alternatives ? ["has", "routeId"] : selected}
+        layout={{
+          visibility: visible ? "visible" : "none",
+          "circle-sort-key": ["case", selected, 1, 0],
+        }}
         paint={{
-          "circle-radius": [
-            "case",
-            ["==", ["get", "selected"], true],
-            5,
-            3,
-          ],
-
-          "circle-color": [
-            "get",
-            "color",
-          ],
-
+          "circle-radius": ["case", selected, 5, 3],
+          "circle-color": ["get", "color"],
           "circle-stroke-width": 1.5,
-
           "circle-stroke-color": "#ffffff",
-
-          "circle-opacity": [
-            "case",
-            ["==", ["get", "selected"], true],
-            1,
-            0.4,
-          ],
+          "circle-opacity": ["case", selected, 1, 0.45],
         }}
       />
     </Source>
   );
-}
+});
