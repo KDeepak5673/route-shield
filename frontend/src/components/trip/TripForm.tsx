@@ -8,6 +8,8 @@ import CargoWeightInput from "./CargoWeightInput";
 import CheckpointInterval from "./CheckpointInterval";
 
 interface Props {
+  paused?: boolean;
+  newAnalysis?: boolean;
   planner: TripPlannerState;
   expanded: boolean;
   isPending: boolean;
@@ -15,6 +17,8 @@ interface Props {
 }
 
 export default function TripForm({
+  paused,
+  newAnalysis,
   planner,
   expanded,
   isPending,
@@ -35,7 +39,7 @@ export default function TripForm({
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (isPending) return;
+    if (isPending || paused) return;
     const request = planner.buildRequest();
     if (request) onAnalyze(request);
     else focusInvalid.current = true;
@@ -74,7 +78,7 @@ export default function TripForm({
         />
         <button
           type="submit"
-          disabled={isPending}
+          disabled={isPending || paused}
           className="flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-brand-hover px-3 py-2.5 text-base font-semibold text-white shadow-sm hover:bg-teal-800"
         >
           {isPending ? (
@@ -82,7 +86,11 @@ export default function TripForm({
           ) : (
             <Route size={18} aria-hidden />
           )}
-          {isPending ? "Analyzing routes..." : "Analyze routes"}
+          {isPending
+            ? "Analyzing routes..."
+            : newAnalysis
+              ? "Analyze current draft"
+              : "Analyze routes"}
         </button>
       </fieldset>
     </form>

@@ -1,3 +1,4 @@
+import { apiFailure } from "../../utils/apiFailure";
 import { useId, useRef, useState, useEffect, type KeyboardEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CircleCheck, CircleDot, LoaderCircle, MapPin, X } from "lucide-react";
@@ -50,6 +51,7 @@ export default function LocationAutocomplete({
     enabled: open && !!key,
     staleTime: 5 * 60 * 1000,
     retry: false,
+    networkMode: "always",
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
@@ -134,7 +136,7 @@ export default function LocationAutocomplete({
           : "Use 200 characters or fewer.";
     else if (loading) message = "Searching locations...";
     else if (failed)
-      message = "Location search failed. Edit your search or reopen to retry.";
+      message = "Location search failed. " + apiFailure(search.error).message;
     else if (!locations.length)
       message = "No matching locations. Try a city or street address.";
     else

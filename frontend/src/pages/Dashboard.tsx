@@ -1,3 +1,4 @@
+import RenderBoundary from "../components/layout/RenderBoundary";
 import { useState } from "react";
 import { useTripPlanner } from "../hooks/useTripPlanner";
 import { useTripAnalysis } from "../hooks/useTripAnalysis";
@@ -12,8 +13,15 @@ const EMPTY_ROUTES: TruckRoute[] = [];
 export default function Dashboard() {
   const planner = useTripPlanner();
   const { origin, destination } = planner;
-  const { analysis, analyze, isPending, pendingRequest, error, isStale } =
-    useTripAnalysis(planner.matchesRequest);
+  const {
+    analysis,
+    analyze,
+    failure,
+    isPending,
+    pendingRequest,
+    error,
+    isStale,
+  } = useTripAnalysis(planner.matchesRequest);
   const result = analysis?.result;
   const selection = useRouteSelection(analysis);
   const {
@@ -26,60 +34,66 @@ export default function Dashboard() {
   const [plannerExpanded, setPlannerExpanded] = useState(true);
 
   return (
-    <DashboardShell
-      panel={(showMap) => (
-        <PlanningSidebar
-          planner={planner}
-          expanded={plannerExpanded}
-          onToggle={() => setPlannerExpanded((value) => !value)}
-          onAnalyze={analyze}
-          pendingRequest={pendingRequest}
-          analyzedRequest={analysis?.request}
-          isPending={isPending}
-          failed={!!error}
-          isStale={isStale}
-        >
-          {analysis && (
-            <RouteResults
-              analysis={analysis}
-              isStale={isStale}
-              isPending={isPending}
-              failed={!!error}
-              editTrip={() => {
-                setPlannerExpanded(true);
-                requestAnimationFrame(() =>
-                  document
-                    .querySelector<HTMLInputElement>(
-                      '#trip-form [role="combobox"]',
-                    )
-                    ?.focus(),
-                );
-              }}
-              selection={selection}
-              showMap={showMap}
-            />
-          )}
-        </PlanningSidebar>
-      )}
-    >
-      <MapWorkspace
-        inspecting={selection.inspecting}
-        analyzedWeight={analysis?.request.load_weight_lb}
-        stale={isStale}
-        riskAnalyzed={result?.risk_analyzed}
-        recommendedId={selection.recommendedId}
-        routes={result?.routes ?? EMPTY_ROUTES}
-        selectedRouteId={selectedRouteId}
-        onRouteSelect={selectRoute}
-        selectedCheckpoint={selectedCheckpoint}
-        onCheckpointSelect={selectCheckpoint}
-        onCheckpointClear={clearCheckpoint}
-        origin={result?.origin ?? (typeof origin === "string" ? null : origin)}
-        destination={
-          result?.destination ??
-          (typeof destination === "string" ? null : destination)
-        }
-      />
-    </DashboardShell>
+    <RenderBoundary area="dashboard">
+      <DashboardShell
+        panel={(showMap) => (
+          <PlanningSidebar
+            planner={planner}
+            expanded={plannerExpanded}
+            onToggle={() => setPlannerExpanded((value) => !value)}
+            onAnalyze={analyze}
+            failure={failure}
+            pendingRequest={pendingRequest}
+            analyzedRequest={analysis?.request}
+            isPending={isPending}
+            isStale={isStale}
+          >
+            {analysis && (
+              <RouteResults
+                analysis={analysis}
+                isStale={isStale}
+                isPending={isPending}
+                failed={!!error}
+                editTrip={() => {
+                  setPlannerExpanded(true);
+                  requestAnimationFrame(() =>
+                    document
+                      .querySelector<HTMLInputElement>(
+                        '#trip-form [role="combobox"]',
+                      )
+                      ?.focus(),
+                  );
+                }}
+                selection={selection}
+                showMap={showMap}
+              />
+            )}
+          </PlanningSidebar>
+        )}
+      >
+        <RenderBoundary area="route map">
+          <MapWorkspace
+            inspecting={selection.inspecting}
+            analyzedWeight={analysis?.request.load_weight_lb}
+            stale={isStale}
+            riskAnalyzed={result?.risk_analyzed}
+            recommendedId={selection.recommendedId}
+            routes={result?.routes ?? EMPTY_ROUTES}
+            selectedRouteId={selectedRouteId}
+            onRouteSelect={selectRoute}
+            selectedCheckpoint={selectedCheckpoint}
+            onCheckpointSelect={selectCheckpoint}
+            onCheckpointClear={clearCheckpoint}
+            origin={
+              result?.origin ?? (typeof origin === "string" ? null : origin)
+            }
+            destination={
+              result?.destination ??
+              (typeof destination === "string" ? null : destination)
+            }
+          />
+        </RenderBoundary>
+      </DashboardShell>
+    </RenderBoundary>
   );
 }

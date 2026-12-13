@@ -152,3 +152,50 @@ it("clears a selected checkpoint on the same recommended route after identical r
   expect(state.current.selectedRouteId).toBe("B");
   expect(state.current.selectedCheckpoint).toBeUndefined();
 });
+
+it("retries exactly the failed frozen submission once and reconciles checkpoint selection only on success", async () => {
+  const state = setup();
+  const replacement = response();
+  generate
+    .mockResolvedValueOnce(response())
+    .mockRejectedValueOnce({ isAxiosError: true, code: "ETIMEDOUT" })
+    .mockResolvedValueOnce(replacement);
+  act(() => state.current.analyze(request));
+  await waitFor(() => expect(state.current.selectedRouteId).toBe("B"));
+  act(() => state.current.selectCheckpoint("A", "mid", true));
+  act(() => state.current.analyze({ ...request, load_weight_lb: 40000 }));
+  await waitFor(() => expect(state.current.failure?.retry).toBeDefined());
+  act(() => state.current.draft.setWeight("42000"));
+  expect(state.current.analysis?.request.load_weight_lb).toBe(35000);
+  expect(state.current.inspecting).toBe(true);
+  act(() => {
+    state.current.failure?.retry?.();
+    state.current.failure?.retry?.();
+  });
+  await waitFor(() => expect(state.current.analysis?.result).toBe(replacement));
+  expect(generate).toHaveBeenCalledTimes(3);
+  expect(generate.mock.calls[2][0]).toBe(generate.mock.calls[1][0]);
+  expect(state.current.analysis?.request.load_weight_lb).toBe(40000);
+  expect(state.current.isStale).toBe(true);
+  expect(state.current.selectedRouteId).toBe("B");
+  expect(state.current.selectedCheckpoint).toBeUndefined();
+});
+it("blocks both retry and new submission during Retry-After", async () => {
+  const state = setup();
+  generate.mockRejectedValueOnce({
+    isAxiosError: true,
+    response: { status: 429, headers: { "retry-after": "60" } },
+  });
+  act(() => state.current.analyze(request));
+  await waitFor(() =>
+    expect(state.current.failure?.blockedUntil).toBeGreaterThan(Date.now()),
+  );
+  act(() => {
+    state.current.failure?.retry?.();
+    state.current.analyze({ ...request, load_weight_lb: 0 });
+  });
+  await act(async () => {
+    await Promise.resolve();
+  });
+  expect(generate).toHaveBeenCalledTimes(1);
+});

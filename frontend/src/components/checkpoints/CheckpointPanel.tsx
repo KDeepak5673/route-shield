@@ -23,7 +23,12 @@ export default function CheckpointPanel({
     body.current?.querySelector("button")?.focus({ preventScroll: true });
     return () => {
       modal?.close();
-      if (modal && opener instanceof HTMLElement && opener.isConnected)
+      if (
+        modal &&
+        opener instanceof HTMLElement &&
+        opener.isConnected &&
+        !opener.closest("[hidden],dialog:not([open]),[inert]")
+      )
         opener.focus({ preventScroll: true });
     };
   }, [docked]);

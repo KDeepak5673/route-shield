@@ -1,4 +1,10 @@
-import { useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import AppHeader from "./AppHeader";
 import MobileDrawer from "./MobileDrawer";
 
@@ -23,6 +29,18 @@ export default function DashboardShell({ panel, children }: Props) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
 
+  const previousDesktop = useRef(desktop);
+  useLayoutEffect(() => {
+    // A breakpoint switch removes the old planning panel and its open dialogs.
+    if (
+      previousDesktop.current !== desktop &&
+      document.activeElement === document.body &&
+      !document.querySelector("dialog[open]") &&
+      !document.fullscreenElement
+    )
+      trigger.current?.focus({ preventScroll: true });
+    previousDesktop.current = desktop;
+  }, [desktop]);
   if (desktop && drawerOpen) setDrawerOpen(false);
 
   function showMap() {

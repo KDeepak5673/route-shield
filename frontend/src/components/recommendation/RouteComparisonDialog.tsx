@@ -26,14 +26,20 @@ export default function RouteComparisonDialog({
   const preferred = routes.find((route) => route.id === recommendedId);
 
   useLayoutEffect(() => {
-    const dialog = ref.current!;
+    const dialog = ref.current;
+    if (!dialog) return;
     const opener = document.activeElement;
     // A nested native modal joins the top layer above the planning drawer.
     dialog.showModal();
     dialog.querySelector("button")?.focus({ preventScroll: true });
     return () => {
       dialog.close();
-      if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });
+      if (
+        opener instanceof HTMLElement &&
+        opener.isConnected &&
+        !opener.closest("[hidden],dialog:not([open]),[inert]")
+      )
+        opener.focus({ preventScroll: true });
     };
   }, []);
 

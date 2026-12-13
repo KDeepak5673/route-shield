@@ -249,11 +249,13 @@ export default function MapView({
               >
                 <button
                   type="button"
-                  aria-label={`${name}: ${RISK_CONFIG[level].label} risk`}
+                  disabled={!checkpoint}
+                  aria-label={`${label} • ${name}: ${RISK_CONFIG[level].label} risk`}
                   title={`${name}: ${RISK_CONFIG[level].label}`}
-                  className="rounded-full border-2 border-white px-2.5 py-1.5 font-bold text-white shadow"
+                  className="rounded-full border-2 border-white px-2.5 py-1.5 font-bold shadow"
                   style={{
                     backgroundColor: RISK_CONFIG[level].color,
+                    color: level === "NO_TRAVEL" ? "#fff" : "#0f172a",
                   }}
                   onClick={(event) => {
                     event.stopPropagation();

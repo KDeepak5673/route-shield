@@ -48,7 +48,7 @@ function Planner() {
       onToggle={() => setExpanded(!expanded)}
       isPending={state.isPending}
       onAnalyze={state.analyze}
-      failed={!!state.error}
+      failure={state.failure}
       pendingRequest={state.pendingRequest}
       analyzedRequest={state.analysis?.request}
       isStale={state.isStale}
@@ -308,4 +308,25 @@ it("focuses an invalid departure and preserves fractional pounds above 40000 whe
     departure_time: "2099-11-07T01:30:00.000Z",
     load_weight_lb: 40000.001,
   });
+});
+
+it("focuses a rejected submission, names invalid fields safely and offers only draft correction", async () => {
+  const { user } = await endpoints();
+  analyze.mockRejectedValueOnce({
+    isAxiosError: true,
+    response: {
+      status: 400,
+      data: { load_weight_lb: ["private diagnostics"] },
+    },
+  });
+  await user.click(button("Analyze routes"));
+  const alert = await screen.findByRole("alert");
+  expect(alert.textContent).toContain("cargo weight");
+  expect(alert.textContent).not.toContain("private");
+  expect(
+    screen.queryByRole("button", { name: "Retry submitted trip" }),
+  ).toBeNull();
+  expect(button("Analyze current draft")).toBeTruthy();
+  expect(document.activeElement).toBe(alert);
+  expect(analyze).toHaveBeenCalledTimes(1);
 });

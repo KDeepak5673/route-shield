@@ -29,6 +29,7 @@ export default function MapWorkspace({
   ...props
 }: Props) {
   const [layers, setLayers] = useState(DEFAULT_LAYERS);
+  const { selectedCheckpoint } = props;
   const selectedRoute = props.routes.find(
     (route) => route.id === props.selectedRouteId,
   );
@@ -45,9 +46,9 @@ export default function MapWorkspace({
             <MapView {...props} layers={layers} onLayers={setLayers} />
           </div>
         </div>
-        {props.inspecting && props.selectedCheckpoint && selectedRoute && (
+        {props.inspecting && selectedCheckpoint && selectedRoute && (
           <CheckpointInspector
-            point={props.selectedCheckpoint}
+            point={selectedCheckpoint}
             route={selectedRoute}
             weight={analyzedWeight}
             stale={stale}
@@ -55,10 +56,7 @@ export default function MapWorkspace({
               props.onCheckpointSelect(selectedRoute.id, id, true)
             }
             onClose={() => {
-              props.onCheckpointSelect(
-                selectedRoute.id,
-                props.selectedCheckpoint!.id,
-              );
+              props.onCheckpointSelect(selectedRoute.id, selectedCheckpoint.id);
               requestAnimationFrame(() =>
                 (
                   document.getElementById("checkpoint-preview-action") ??
