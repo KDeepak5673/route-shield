@@ -8,6 +8,7 @@ from routing.exceptions import (
     ProviderRateLimit,
     ProviderUnavailable,
 )
+from routing.limits import provider_budget
 
 logger = logging.getLogger(__name__)
 
@@ -19,6 +20,7 @@ class HereClient:
         if not settings.HERE_API_KEY:
             raise ProviderUnavailable("Routing provider is not configured.")
 
+        provider_budget("here", 1)
         request_params = {
             **(params or {}),
             "apiKey": settings.HERE_API_KEY,

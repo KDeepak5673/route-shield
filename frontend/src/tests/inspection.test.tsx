@@ -161,7 +161,7 @@ it("opens a named table, restores focus, navigates actual array order and reconc
   rerender(<Inspection analysis={data()} />);
   expect(screen.queryByRole("tablist")).toBeNull();
   await user.click(trigger);
-  await user.click(button("Inspect Origin"));
+  await user.click(await screen.findByRole("button", { name: "Inspect Origin" }));
   await user.click(button("Alternative"));
   expect(screen.queryByRole("tablist")).toBeNull();
   expect(screen.queryByText("View checkpoint details")).toBeNull();
@@ -173,7 +173,7 @@ it("supports endpoint-only routes and topmost modal Escape", async () => {
   const user = userEvent.setup();
   render(<Inspection analysis={a} />);
   await user.click(button("Checkpoint details (2)"));
-  await user.click(button("Inspect Origin"));
+  await user.click(await screen.findByRole("button", { name: "Inspect Origin" }));
   expect(screen.getByRole("dialog", { name: "Origin" })).toBeTruthy();
   await user.click(button("Next"));
   const dialog = screen.getByRole("dialog", { name: "Destination" });

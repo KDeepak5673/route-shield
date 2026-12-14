@@ -1,8 +1,11 @@
 import { useState, type ComponentProps } from "react";
 import { ListOrdered, X } from "lucide-react";
 import { metric } from "../../utils/routePresentation";
-import CheckpointTable from "./CheckpointTable";
 import CheckpointPanel from "./CheckpointPanel";
+import type CheckpointTable from "./CheckpointTable";
+import DeferredTable from "../layout/DeferredTable";
+
+const loadTable = () => import("./CheckpointTable");
 
 export default function CheckpointTableDialog({
   route,
@@ -53,12 +56,16 @@ export default function CheckpointTableDialog({
           <p className="px-4 py-2 text-xs text-secondary">
             Select a point to inspect its arrival forecast and risk.
           </p>
-          <CheckpointTable
-            route={route}
-            selectedCheckpointId={selectedCheckpointId}
-            onInspect={(id, point) => {
-              setOpen(false);
-              onInspect(id, point);
+          <DeferredTable
+            label="checkpoint table"
+            load={loadTable}
+            tableProps={{
+              route,
+              selectedCheckpointId,
+              onInspect: (id, point) => {
+                setOpen(false);
+                onInspect(id, point);
+              },
             }}
           />
         </CheckpointPanel>

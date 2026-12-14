@@ -120,9 +120,11 @@ def generate_target_distances(
 
 class CheckpointService:
     @classmethod
-    def generate(cls, route, interval_miles=25):
+    def generate(cls, route, interval_miles=25, *, prepared=None):
 
-        sections, total_distance = prepare_sections(route)
+        sections, total_distance = (
+            prepared if prepared is not None else prepare_sections(route)
+        )
 
         targets = generate_target_distances(
             total_distance,

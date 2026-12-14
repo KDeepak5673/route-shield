@@ -67,7 +67,7 @@ export default function MapWorkspace({
           />
         )}
       </div>
-      {/* The independent forecast timeline will reserve space below the map. */}
+      {/* Keep the forecast panel inside the fullscreen workspace. */}
       {forecastPanel}
       <footer className="relative weather-credit flex shrink-0 flex-wrap items-center justify-between gap-x-4 border-t border-border bg-surface px-3 text-xs text-secondary">
         {selectedRoute && (

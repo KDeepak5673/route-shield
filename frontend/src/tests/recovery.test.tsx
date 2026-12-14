@@ -6,7 +6,8 @@ import { apiFailure, retryDelay } from "../utils/apiFailure";
 import api from "../services/api";
 import { searchLocations } from "../services/location.service";
 import { generateRoutes } from "../services/route.service";
-import { request } from "./fixtures";
+import CheckpointTableDialog from "../components/checkpoints/CheckpointTableDialog";
+import { route, request } from "./fixtures";
 
 afterEach(() => {
   cleanup();
@@ -91,4 +92,28 @@ it("isolates a rendering failure and recovers only on demand without resetting s
   expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe(
     "Denver",
   );
+});
+
+it("keeps a failed deferred table inside its dialog and retries on demand", async () => {
+  const user = userEvent.setup();
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const proto = HTMLDialogElement.prototype;
+  proto.showModal ??= function () { this.open = true; };
+  proto.close ??= function () { this.open = false; };
+  vi.doMock("../components/checkpoints/CheckpointTable", () => {
+    throw new Error("private module failure");
+  });
+  try {
+    render(<CheckpointTableDialog route={route("A")} selectedCheckpointId={undefined} onInspect={vi.fn()} />);
+    await user.click(screen.getByRole("button", { name: /Checkpoint details/ }));
+    expect((await screen.findByRole("alert")).textContent).not.toContain("private");
+    expect(screen.getByRole("dialog").contains(document.activeElement)).toBe(true);
+    vi.doUnmock("../components/checkpoints/CheckpointTable");
+    await user.click(screen.getByRole("button", { name: "Reopen checkpoint table" }));
+    expect(await screen.findByRole("table")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Close checkpoint table" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  } finally {
+    vi.doUnmock("../components/checkpoints/CheckpointTable");
+  }
 });

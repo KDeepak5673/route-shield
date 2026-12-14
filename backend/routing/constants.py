@@ -56,3 +56,8 @@ RECOMMENDATION_CRITERION_LABELS = {
     "average_risk": "Lowest average risk",
     "duration_seconds": "Shortest travel time",
 }
+
+CORRIDOR_SPACING_MILES = 25
+CORRIDOR_MAX_SAMPLES = 120
+CORRIDOR_MAX_VERTICES = 250_000
+CORRIDOR_HORIZON_HOURS = 48
