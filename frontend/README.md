@@ -1,5 +1,7 @@
 # RouteShield dashboard
 
+[Live application](https://route-shield-rust.vercel.app/) | [Project overview](../README.md) | [Analysis and forecast reference](../docs/analysis.md)
+
 The React and TypeScript client presents truck routes, ETA-based weather and risk assessments from Django. Keep HERE credentials and provider calls on the server. Only public settings belong in Vite variables. Configure `VITE_API_BASE_URL` to include the API version prefix. `VITE_MAP_STYLE_URL` overrides the OpenFreeMap fallback.
 
 ## Running and verifying
@@ -35,7 +37,7 @@ ruff check .
 
 Analyze a trip and choose **Forecast** in the map toolbar. The panel lives inside the fullscreen workspace. Its controls scroll independently on short screens. **Reset layer visibility** hides the forecast and restores the original risk layers. Hiding pauses playback and retains the loaded forecast and hour.
 
-- `ForecastProvider` scopes the forecast to the last successful trip. The first enable posts only the descriptor's IDs and coordinates to `POST /api/v1/weather/corridor/`. See the [backend contract](../README.md#corridor-forecast-api) for limits. The query key includes the analysis revision, analysis timestamp and ordered points. Every sample, UTC frame, unit, coverage count and percentage is validated before display.
+- `ForecastProvider` scopes the forecast to the last successful trip. The first enable posts only the descriptor's IDs and coordinates to `POST /api/v1/weather/corridor/`. See the [backend contract](../docs/analysis.md#corridor-forecast-api) for limits. The query key includes the analysis revision, analysis timestamp and ordered points. Every sample, UTC frame, unit, coverage count and percentage is validated before display.
 - TanStack Query retains one dataset for the active analysis. Refresh explicitly requests a new dataset. There is no automatic retry, focus or reconnect refetch. A failed refresh leaves valid data visible with the original time and a warning. Rate limits pause refresh. Pending, failed or edited trip drafts keep the previous analyzed corridor. New successful trips cancel obsolete work, stop playback and start with the overlay off.
 - Use Wind, Rain or Snow and the native range control to inspect 49 common UTC hours locally. Hour zero is the backend forecast reference, not an observation. Sustained 10 m wind is in mph. Liquid rain including showers and snowfall depth are in inches accumulated over the preceding hour. Checkpoint forecasts use the truck ETA independently. The timeline never changes trip risk, route ranking or eligibility.
 - **Sample values** lists forecast readings by latitude and longitude for the selected hour. Coverage counts all reporting points, including measured zeroes. Missing readings show as unavailable. Neither missing nor zero values add heat. A dry frame and an unavailable frame have different messages.
@@ -46,13 +48,13 @@ Analyze a trip and choose **Forecast** in the map toolbar. The panel lives insid
 
 ## Verification scope
 
-Headless Chrome exercised one live Denver–Boulder trip, keyboard search, route ranking, comparison, checkpoint navigation, fullscreen and nested dialogs. Seven viewport sizes from 360 × 540 to 1920 × 1080 retained the canvas without page overflow. Instrumented selection, inspection and layout changes called neither route nor checkpoint source's `setData`. Temporary browser interception covered provider failure, throttling and disconnection. Vitest supplies deterministic hazardous and missing-data cases.
+Headless Chrome exercised one live Denverâ€“Boulder trip, keyboard search, route ranking, comparison, checkpoint navigation, fullscreen and nested dialogs. Seven viewport sizes from 360 Ã— 540 to 1920 Ã— 1080 retained the canvas without page overflow. Instrumented selection, inspection and layout changes called neither route nor checkpoint source's `setData`. Temporary browser interception covered provider failure, throttling and disconnection. Vitest supplies deterministic hazardous and missing-data cases.
 
 ## Compiled preview and deployment
 
-Django permits http://localhost:5173 and http://localhost:4173 in the local example. Existing backend .env allowlists must include both exact origins. Run npm run build and npm run preview with Django on port 8000. Use localhost for preview. For Vercel follow the [deployment guide](../README.md#deployment-preparation). VITE_API_BASE_URL includes /api/v1 exactly once. Keep backend secrets out of the browser.
+Django permits http://localhost:5173 and http://localhost:4173 in the local example. Existing backend .env allowlists must include both exact origins. Run npm run build and npm run preview with Django on port 8000. Use localhost for preview. The hosted frontend runs on Vercel and calls the Django API on Render. To reproduce this setup, follow the [deployment guide](../docs/deployment.md). VITE_API_BASE_URL includes /api/v1 exactly once. Keep backend secrets out of the browser.
 
-### Phase 9 measurements
+### Performance measurements
 
 Local compiled Chrome observations from Phase 9, not hosted service guarantees.
 
