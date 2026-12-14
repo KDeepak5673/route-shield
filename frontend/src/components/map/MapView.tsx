@@ -8,7 +8,7 @@ import { buildBounds, pickFeature, validPoint } from "../../utils/mapGeometry";
 import MapToolbar, { type LayerProps } from "./MapToolbar";
 import MapStatus, { type MapState } from "./MapStatus";
 
-import "maplibre-gl/dist/maplibre-gl.css";
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 
 import type { Checkpoint, TruckRoute, Location } from "../../types/route.types";
 
@@ -21,6 +21,7 @@ import {
 
 import CheckpointPopup from "./CheckpointPopup";
 
+import WeatherHeatmapLayer from "./WeatherHeatmapLayer";
 import RiskRouteLayer from "./RiskRouteLayer";
 
 import { RISK_CONFIG } from "../../constants/risk.constants";
@@ -140,6 +141,7 @@ export default function MapView({
       />
       <div className="relative min-h-0 flex-1 [container-type:size]">
         <Map
+          workerUrl={workerUrl}
           key={attempt}
           ref={mapRef}
           initialViewState={{
@@ -213,6 +215,7 @@ export default function MapView({
             selectedRouteId={selectedRouteId}
             alternatives={layers.alternatives}
           />
+          {mapReady && <WeatherHeatmapLayer/>}
           <CheckpointLayer
             routes={routes}
             selectedRouteId={selectedRouteId}

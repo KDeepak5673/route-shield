@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { ForecastContext } from "../../hooks/useCorridorForecast";
+import { CloudSun } from "lucide-react";
+import { useContext, useEffect, useRef, useState } from "react";
 import {
   Layers,
   Maximize,
@@ -26,6 +28,7 @@ export default function MapToolbar({
   layers,
   onLayers,
 }: Props) {
+  const forecast = useContext(ForecastContext);
   const [open, setOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [denied, setDenied] = useState(false);
@@ -88,7 +91,7 @@ export default function MapToolbar({
         onClick={fitAll}
       >
         <Scan size={18} aria-hidden />
-        <span className="hidden sm:inline">Fit all</span>
+        <span className="hidden @[35rem]:inline">Fit all</span>
       </button>
       <button
         type="button"
@@ -99,8 +102,30 @@ export default function MapToolbar({
         onClick={fitSelected}
       >
         <ScanLine size={18} aria-hidden />
-        <span className="hidden sm:inline">Fit selected</span>
+        <span className="hidden @[35rem]:inline">Fit selected</span>
       </button>
+
+      {forecast && (
+        <button
+          type="button"
+          aria-label="Weather forecast"
+          title={
+            forecast.hasTrip
+              ? "Weather forecast"
+              : "Analyze a trip to enable the forecast"
+          }
+          disabled={!forecast.hasTrip}
+          aria-pressed={forecast.visible}
+          onClick={forecast.toggle}
+          className={
+            button +
+            " ml-auto aria-pressed:bg-brand-primary aria-pressed:text-white aria-pressed:hover:bg-slate-800"
+          }
+        >
+          <CloudSun size={18} aria-hidden />
+          Forecast
+        </button>
+      )}
       <button
         type="button"
         ref={trigger}
@@ -108,8 +133,7 @@ export default function MapToolbar({
         aria-controls="map-layers"
         onClick={() => setOpen(!open)}
         className={
-          button +
-          " ml-auto aria-expanded:bg-teal-50 aria-expanded:text-brand-hover"
+          button + " aria-expanded:bg-teal-50 aria-expanded:text-brand-hover"
         }
       >
         <Layers size={17} aria-hidden />
@@ -144,7 +168,10 @@ export default function MapToolbar({
         <button
           type="button"
           className={button + " w-full border-t border-border text-brand-hover"}
-          onClick={() => onLayers(DEFAULT_LAYERS)}
+          onClick={() => {
+            onLayers(DEFAULT_LAYERS);
+            if (forecast?.visible) forecast.toggle();
+          }}
         >
           <RotateCcw size={15} aria-hidden />
           Reset layer visibility

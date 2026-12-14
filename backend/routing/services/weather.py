@@ -1,4 +1,5 @@
 import hashlib
+import logging
 from bisect import bisect_left
 from concurrent.futures import (
     ThreadPoolExecutor,
@@ -19,6 +20,7 @@ from routing.exceptions import (
     ProviderRateLimit,
     ProviderUnavailable,
 )
+from routing.limits import provider_budget
 
 from .eta import parse_timestamp
 from .weather_client import WeatherClient
@@ -28,6 +30,8 @@ from .weather_units import (
     temperature_to_fahrenheit,
     wind_to_mph,
 )
+
+logger = logging.getLogger(__name__)
 
 
 def iso_timestamp(timestamp):
@@ -345,6 +349,7 @@ class WeatherService:
         if not missing_locations:
             return forecasts, []
 
+        provider_budget("weather", len(missing_locations))
         batches = create_batches(
             missing_locations,
             settings.WEATHER_BATCH_SIZE,
@@ -380,7 +385,11 @@ class WeatherService:
                     ProviderError,
                     ProviderRateLimit,
                     ProviderUnavailable,
-                ):
+                ) as exc:
+                    # WeatherClient supplies a sanitized message. Never log request URLs.
+                    logger.warning(
+                        "Weather batch failed (%s): %s", type(exc).__name__, exc.detail
+                    )
                     failed_batches += 1
                     continue
 

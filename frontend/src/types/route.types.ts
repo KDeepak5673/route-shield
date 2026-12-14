@@ -112,6 +112,7 @@ export interface TruckRoute {
 }
 
 export interface RouteResponse extends RouteRequest {
+  forecast_corridor?: import("./forecast.types").Corridor;
   route_count: number;
   routes: TruckRoute[];
   warnings: string[];

@@ -153,7 +153,7 @@ it("preserves selection, recommendation, checkpoints and stale results without r
   expect(canvas.dataset.route).toBe("B");
   await user.click(button(/^Select Route A$/));
   await user.click(screen.getByText(/Checkpoint details/));
-  await user.click(button(/Inspect CP 1/));
+  await user.click(await screen.findByRole("button", { name: /Inspect CP 1/ }));
   expect(screen.getByRole("tab", { name: "Weather" })).toBeTruthy();
   await user.click(button(/Close checkpoint inspector/));
   await user.click(screen.getByRole("radio", { name: "50 mi" }));
@@ -176,7 +176,7 @@ it("preserves selection, recommendation, checkpoints and stale results without r
   const comparison = within(
     screen.getByRole("dialog", { name: "Compare routes" }),
   );
-  await user.click(comparison.getByRole("button", { name: "Select Route B" }));
+  await user.click(await comparison.findByRole("button", { name: "Select Route B" }));
   expect(canvas.dataset.route).toBe("B");
   expect(canvas.dataset.point).toBeUndefined();
   await user.keyboard("{Escape}");

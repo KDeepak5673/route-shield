@@ -420,6 +420,7 @@ async function openComparison() {
   await user.click(trigger);
   const dialog = screen.getByRole("dialog", { name: "Compare routes" });
   const panel = within(dialog);
+  await panel.findByRole("table");
   function values(name: string) {
     const row = panel.getByRole("rowheader", { name }).closest("tr")!;
     return within(row)

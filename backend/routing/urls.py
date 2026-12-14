@@ -2,6 +2,7 @@ from django.urls import path
 
 from .views import (
     analyze_trip,
+    forecast_corridor,
     generate_routes,
     geocode_location,
     health_check,
@@ -11,6 +12,7 @@ from .views import (
 app_name = "routing"
 
 urlpatterns = [
+    path("weather/corridor/", forecast_corridor, name="forecast_corridor"),
     path(
         "health/",
         health_check,

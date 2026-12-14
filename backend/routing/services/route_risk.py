@@ -114,13 +114,15 @@ def build_segment_geometry(
 
 class RouteRiskService:
     @classmethod
-    def assess_route(cls, route, load_weight_lb):
+    def assess_route(cls, route, load_weight_lb, *, prepared=None):
         checkpoints = route["checkpoints"]
 
         if len(checkpoints) < 2:
             raise ValueError("At least two checkpoints are required.")
 
-        sections, total_distance = prepare_sections(route)
+        sections, total_distance = (
+            prepared if prepared is not None else prepare_sections(route)
+        )
 
         if not math.isclose(
             checkpoints[0]["distance_meters"],
@@ -260,13 +262,14 @@ class RouteRiskService:
         return route
 
     @classmethod
-    def assess_routes(cls, routes, load_weight_lb):
+    def assess_routes(cls, routes, load_weight_lb, *, prepared=None):
         warnings = []
 
-        for route in routes:
+        for index, route in enumerate(routes):
             cls.assess_route(
                 route,
                 load_weight_lb,
+                prepared=prepared[index] if prepared is not None else None,
             )
 
             summary = route["risk_summary"]

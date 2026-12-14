@@ -6,6 +6,8 @@ import { useRouteSelection } from "../hooks/useRouteSelection";
 import DashboardShell from "../components/layout/DashboardShell";
 import PlanningSidebar from "../components/layout/PlanningSidebar";
 import RouteResults from "../components/layout/RouteResults";
+import ForecastProvider from "../components/forecast/ForecastProvider";
+import ForecastPanel from "../components/forecast/ForecastPanel";
 import MapWorkspace from "../components/map/MapWorkspace";
 import type { TruckRoute } from "../types/route.types";
 
@@ -72,26 +74,31 @@ export default function Dashboard() {
         )}
       >
         <RenderBoundary area="route map">
-          <MapWorkspace
-            inspecting={selection.inspecting}
-            analyzedWeight={analysis?.request.load_weight_lb}
-            stale={isStale}
-            riskAnalyzed={result?.risk_analyzed}
-            recommendedId={selection.recommendedId}
-            routes={result?.routes ?? EMPTY_ROUTES}
-            selectedRouteId={selectedRouteId}
-            onRouteSelect={selectRoute}
-            selectedCheckpoint={selectedCheckpoint}
-            onCheckpointSelect={selectCheckpoint}
-            onCheckpointClear={clearCheckpoint}
-            origin={
-              result?.origin ?? (typeof origin === "string" ? null : origin)
-            }
-            destination={
-              result?.destination ??
-              (typeof destination === "string" ? null : destination)
-            }
-          />
+          <ForecastProvider result={result}>
+            <MapWorkspace
+              forecastPanel={
+                <ForecastPanel previous={isStale || isPending || !!error} />
+              }
+              inspecting={selection.inspecting}
+              analyzedWeight={analysis?.request.load_weight_lb}
+              stale={isStale}
+              riskAnalyzed={result?.risk_analyzed}
+              recommendedId={selection.recommendedId}
+              routes={result?.routes ?? EMPTY_ROUTES}
+              selectedRouteId={selectedRouteId}
+              onRouteSelect={selectRoute}
+              selectedCheckpoint={selectedCheckpoint}
+              onCheckpointSelect={selectCheckpoint}
+              onCheckpointClear={clearCheckpoint}
+              origin={
+                result?.origin ?? (typeof origin === "string" ? null : origin)
+              }
+              destination={
+                result?.destination ??
+                (typeof destination === "string" ? null : destination)
+              }
+            />
+          </ForecastProvider>
         </RenderBoundary>
       </DashboardShell>
     </RenderBoundary>

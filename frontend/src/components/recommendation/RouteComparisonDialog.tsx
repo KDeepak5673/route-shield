@@ -3,7 +3,10 @@ import { Columns2, Map, X } from "lucide-react";
 import type { SuccessfulAnalysis } from "../../hooks/useTripAnalysis";
 import { formatDateTime } from "../../utils/formatters";
 import { criteria, metric } from "../../utils/routePresentation";
-import RouteComparison from "./RouteComparison";
+import type RouteComparison from "./RouteComparison";
+import DeferredTable from "../layout/DeferredTable";
+
+const loadTable = () => import("./RouteComparison");
 import RecommendationTradeoffs from "./RecommendationTradeoffs";
 
 interface Props extends ComponentProps<typeof RouteComparison> {
@@ -163,7 +166,11 @@ export default function RouteComparisonDialog({
               over the next.
             </p>
           </div>
-          <RouteComparison {...table} />
+          <DeferredTable
+            label="route comparison"
+            load={loadTable}
+            tableProps={table}
+          />
         </div>
         <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-border px-3 py-2 sm:px-5">
           <p className="min-w-0 truncate text-xs text-secondary">
